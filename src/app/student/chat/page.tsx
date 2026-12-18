@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Send,
@@ -12,7 +12,7 @@ import {
   PlusSquare,
   ExternalLink,
   AlertTriangle,
-  Github,
+  GitBranch,
 } from 'lucide-react';
 
 export interface RecommendationItem {
@@ -41,7 +41,7 @@ interface ChatMessage {
 
 const STORAGE_KEY_PREFIX = 'edumate_chat_session_';
 
-export default function TanyaAIPage() {
+function TanyaAIContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const querySessionId = searchParams.get('session');
@@ -58,7 +58,7 @@ export default function TanyaAIPage() {
   const getAuthToken = (): string | null => {
     if (typeof window === 'undefined') return null;
     const cookieValue = `; ${document.cookie}`;
-    const parts = cookieValue.split(`; token=`);
+    const parts = cookieValue.split('; token=');
     if (parts.length === 2) return parts.pop()?.split(';').shift() || null;
     return localStorage.getItem('token');
   };
@@ -249,7 +249,9 @@ export default function TanyaAIPage() {
     const userMsg: ChatMessage = {
       id: `temp-user-${Date.now()}`,
       sender: 'user',
-      text: userText || (activeGithub ? `Analisis repositori: ${activeGithub}` : 'Analisis berkas proyek'),
+      text:
+        userText ||
+        (activeGithub ? `Analisis repositori: ${activeGithub}` : 'Analisis berkas proyek'),
       time: userTime,
       file_path: activeFile ? activeFile.name : null,
       github_url: activeGithub,
@@ -389,7 +391,7 @@ export default function TanyaAIPage() {
 
               {msg.github_url && (
                 <div className="mt-1 text-xs text-cyan-200 flex items-center space-x-1">
-                  <Github className="w-3.5 h-3.5" />
+                  <GitBranch className="w-3.5 h-3.5" />
                   <span className="truncate">{msg.github_url}</span>
                 </div>
               )}
@@ -506,7 +508,7 @@ export default function TanyaAIPage() {
       <form onSubmit={handleSubmit} className="flex flex-col gap-2">
         {showGithubInput && (
           <div className="flex items-center gap-2 bg-[#0c142b] border border-slate-800 px-3 py-2 rounded-xl text-xs">
-            <Github className="w-4 h-4 text-cyan-400 shrink-0" />
+            <GitBranch className="w-4 h-4 text-cyan-400 shrink-0" />
             <input
               type="url"
               placeholder="https://github.com/username/repo-projek"
@@ -553,7 +555,7 @@ export default function TanyaAIPage() {
                 : 'hover:bg-slate-800 text-slate-400 hover:text-cyan-400'
               }`}
           >
-            <Github className="w-5 h-5" />
+            <GitBranch className="w-5 h-5" />
           </button>
 
           <input
@@ -574,5 +576,19 @@ export default function TanyaAIPage() {
         </div>
       </form>
     </div>
+  );
+}
+
+export default function TanyaAIPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center h-[calc(100vh-100px)] text-sm text-slate-400">
+          Memuat ruang chat EduMate AI...
+        </div>
+      }
+    >
+      <TanyaAIContent />
+    </Suspense>
   );
 }
