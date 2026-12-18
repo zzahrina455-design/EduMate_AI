@@ -4,9 +4,6 @@ const BACKEND_URL =
   process.env.NEXT_PUBLIC_API_URL || "https://edumate-aibackend.vercel.app";
 
 const nextConfig: NextConfig = {
-  images: {
-    unoptimized: true,
-  },
   async rewrites() {
     return [
       {
