@@ -21,6 +21,27 @@ import {
   Clock
 } from 'lucide-react';
 
+function LogoFallback({
+  className = 'h-10 w-auto',
+  alt = 'EduMate AI',
+}: {
+  className?: string;
+  alt?: string;
+}) {
+  return (
+    <div
+      className={`relative inline-flex items-center justify-center rounded-xl overflow-hidden bg-[#0A1128] ${className}`}
+    >
+      <img
+        src="/logo-edumate.png?v=2"
+        alt={alt}
+        className="h-full w-full object-contain mix-blend-multiply contrast-125 brightness-110"
+      />
+      <div className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/10" />
+    </div>
+  );
+}
+
 export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -33,10 +54,9 @@ export default function LandingPage() {
       {/* Navbar Responsif */}
       <header className="w-full px-4 sm:px-6 py-3 flex items-center justify-between bg-[#0A1128]/80 border-b border-white/10 sticky top-0 z-50 backdrop-blur-xl">
         <Link href="/" className="flex items-center shrink-0" aria-label="EduMate AI">
-          <img
-            src="/logo-edumate.png"
+          <LogoFallback
             alt="EduMate AI"
-            className="h-9 sm:h-11 w-auto object-contain drop-shadow-[0_0_12px_rgba(34,211,238,0.25)]"
+            className="h-9 sm:h-11 w-32 sm:w-40"
           />
         </Link>
 
@@ -134,10 +154,9 @@ export default function LandingPage() {
         <div className="relative w-full max-w-md mx-auto lg:max-w-none">
           <div className="absolute -inset-1 rounded-3xl bg-gradient-to-r from-cyan-500 to-blue-600 opacity-20 blur-xl" />
           <div className="bg-slate-900/80 backdrop-blur-xl p-6 sm:p-8 rounded-3xl relative border border-white/15 flex flex-col items-center text-center space-y-6 shadow-2xl">
-            <img
-              src="/logo-edumate.png"
+            <LogoFallback
               alt="Logo EduMate AI"
-              className="w-48 sm:w-64 h-auto object-contain drop-shadow-[0_12px_28px_rgba(59,130,246,0.35)]"
+              className="h-36 sm:h-44 w-56 sm:w-72"
             />
             <div className="space-y-2">
               <h3 className="text-lg sm:text-xl font-bold text-white">EduMate AI</h3>
@@ -344,10 +363,9 @@ export default function LandingPage() {
       <footer className="w-full bg-slate-950/80 border-t border-white/10 pt-12 pb-6 px-4 sm:px-6 relative z-10 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 pb-8 border-b border-white/10 text-xs text-slate-300">
           <div className="space-y-3">
-            <img
-              src="/logo-edumate.png"
+            <LogoFallback
               alt="EduMate AI"
-              className="h-10 w-auto object-contain"
+              className="h-10 w-36"
             />
             <p className="text-slate-400 leading-relaxed">
               Platform rekomendasi lomba berbasis AI yang membantu menemukan kompetisi relevan melalui analisis ide, SKPL, dan arsitektur proyek secara cerdas dan terarah.
