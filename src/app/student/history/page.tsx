@@ -11,25 +11,46 @@ import {
   X,
   Bot,
   User,
-  MessageSquare
+  MessageSquare,
+  ArrowRight,
 } from 'lucide-react';
+
+interface RecommendationItem {
+  id: string;
+  nama_lomba: string;
+  kategori: string;
+  persyaratan: string;
+  tingkatan: string;
+  instagram_url: string;
+  deadline: string;
+  kecocokan_persen: number;
+  catatan_kurang_cocok?: string;
+  kekurangan_proyek?: string[];
+  saran_perbaikan?: string[];
+}
 
 interface ChatMessage {
   id: string;
   sender: 'user' | 'ai';
   text: string;
   time: string;
+  file_path?: string | null;
+  recommendations?: RecommendationItem[];
 }
 
 interface HistoryItem {
   id: string;
+  sessionId: string;
   activity: string;
   timestamp: string;
   status: 'Completed' | 'Pending';
   score?: string;
   conversation: ChatMessage[];
   file_path?: string | null;
+  recommendations?: RecommendationItem[];
 }
+
+const STORAGE_KEY_PREFIX = 'edumate_chat_session_';
 
 // Helper function native untuk mengambil cookie tanpa js-cookie
 const getCookie = (name: string): string | null => {
@@ -53,10 +74,20 @@ export default function HistoryPage() {
   const [selectedItem, setSelectedItem] = useState<HistoryItem | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
+  const getAuthToken = (): string | null => {
+    if (typeof window === 'undefined') return null;
+    return getCookie('token') || localStorage.getItem('token');
+  };
+
   const fetchHistory = async () => {
     setLoading(true);
-    // Mengambil token menggunakan helper native
-    const token = getCookie('token') || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+    const token = getAuthToken();
+
+    if (!token) {
+      setLoading(false);
+      router.push('/login');
+      return;
+    }
 
     try {
       const res = await fetch('/api/student/chat/history', {
@@ -65,34 +96,63 @@ export default function HistoryPage() {
         },
       });
 
+      if (res.status === 401) {
+        router.push('/login');
+        return;
+      }
+
       if (res.ok) {
         const result = await res.json();
+        const rawItems = Array.isArray(result.data)
+          ? result.data
+          : Array.isArray(result)
+            ? result
+            : [];
 
-        const formattedData: HistoryItem[] = (result.data || []).map((item: any) => {
-          const createdAt = new Date(item.created_at);
-          const timeStr = createdAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-          const dateStr = createdAt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        const formattedData: HistoryItem[] = rawItems.map((item: any) => {
+          const parsedDate = item.created_at ? new Date(item.created_at) : null;
+          const isValidDate = parsedDate && !Number.isNaN(parsedDate.getTime());
+
+          const timeStr = isValidDate
+            ? parsedDate.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+            : '--:--';
+          const dateStr = isValidDate
+            ? parsedDate.toLocaleDateString('id-ID', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            })
+            : 'Tanggal tidak tersedia';
+
+          const sessionId = String(item.session_id || `legacy-${item.id}`);
+          const recs: RecommendationItem[] = Array.isArray(item.recommendations)
+            ? item.recommendations
+            : [];
 
           return {
             id: String(item.id),
-            activity: item.prompt,
+            sessionId,
+            activity: item.prompt || 'Konsultasi Lomba',
             timestamp: `${dateStr}, ${timeStr}`,
             status: 'Completed',
-            file_path: item.file_path,
+            file_path: item.file_path ?? null,
+            recommendations: recs,
             conversation: [
               {
                 id: `u-${item.id}`,
                 sender: 'user',
-                text: item.prompt,
-                time: timeStr
+                text: item.prompt || '',
+                time: timeStr,
+                file_path: item.file_path ?? null,
               },
               {
                 id: `ai-${item.id}`,
                 sender: 'ai',
-                text: item.response,
-                time: timeStr
-              }
-            ]
+                text: item.response || '',
+                time: timeStr,
+                recommendations: recs,
+              },
+            ],
           };
         });
 
@@ -117,34 +177,77 @@ export default function HistoryPage() {
     router.push('/login');
   };
 
+  const handleContinueChat = (e: React.MouseEvent | null, item: HistoryItem) => {
+    if (e) e.stopPropagation();
+    const sid = item.sessionId || `legacy-${item.id}`;
+
+    if (typeof window !== 'undefined') {
+      const existingRaw = sessionStorage.getItem(`${STORAGE_KEY_PREFIX}${sid}`);
+      let existingMessages: ChatMessage[] = [];
+      let existingRecIds: string[] = [];
+
+      if (existingRaw) {
+        try {
+          const parsed = JSON.parse(existingRaw);
+          if (Array.isArray(parsed.messages)) existingMessages = parsed.messages;
+          if (Array.isArray(parsed.recommendedIds)) existingRecIds = parsed.recommendedIds;
+        } catch {
+          // Abaikan cache rusak
+        }
+      }
+
+      const mergedMessages =
+        existingMessages.length > 0 ? existingMessages : item.conversation;
+      const recIdsFromItem = (item.recommendations || [])
+        .map((r) => r.id)
+        .filter(Boolean);
+      const mergedRecIds = Array.from(new Set([...existingRecIds, ...recIdsFromItem]));
+
+      sessionStorage.setItem(
+        `${STORAGE_KEY_PREFIX}${sid}`,
+        JSON.stringify({
+          messages: mergedMessages,
+          recommendedIds: mergedRecIds,
+        })
+      );
+    }
+
+    router.push(`/student/chat?session=${encodeURIComponent(sid)}`);
+  };
+
   const handleDeleteItem = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    if (confirm('Apakah Anda yakin ingin menghapus riwayat ini?')) {
-      const token = getCookie('token') || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
-      try {
-        const res = await fetch(`/api/student/chat/history/${id}`, {
-          method: 'DELETE',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+    if (!confirm('Apakah Anda yakin ingin menghapus riwayat ini?')) return;
 
-        if (res.ok) {
-          setHistoryList((prev) => prev.filter((item) => item.id !== id));
-          if (selectedItem?.id === id) {
-            setSelectedItem(null);
-          }
+    const token = getAuthToken();
+    if (!token) {
+      router.push('/login');
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/student/chat/history/${id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (res.ok) {
+        setHistoryList((prev) => prev.filter((item) => item.id !== id));
+        if (selectedItem?.id === id) {
+          setSelectedItem(null);
         }
-      } catch (err) {
-        console.error('Gagal menghapus riwayat:', err);
       }
+    } catch (err) {
+      console.error('Gagal menghapus riwayat:', err);
     }
   };
 
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Header Banner & Tombol Keluar */}
-      <div className="bg-[#0e162f] border border-slate-800 rounded-3xl p-6 lg:p-8 flex items-center justify-between">
+      <div className="bg-[#0e162f] border border-slate-800 rounded-3xl p-6 lg:p-8 flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center space-x-2">
             <HistoryIcon className="w-6 h-6 text-cyan-400" />
@@ -194,19 +297,31 @@ export default function HistoryPage() {
                     <h4 className="font-semibold text-white text-sm sm:text-base group-hover:text-cyan-300 transition-colors line-clamp-1">
                       {item.activity}
                     </h4>
-                    <span className="text-xs text-slate-400 flex items-center space-x-1 mt-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>{item.timestamp}</span>
+                    <span className="text-xs text-slate-400 flex flex-wrap items-center gap-2 mt-1">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>{item.timestamp}</span>
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-500">
+                        {item.sessionId}
+                      </span>
                       {item.file_path && (
-                        <span className="ml-2 text-cyan-400">
-                          (📄 Berkas Terlampir)
-                        </span>
+                        <span className="text-cyan-400">(Berkas Terlampir)</span>
                       )}
                     </span>
                   </div>
                 </button>
 
-                <div className="flex items-center space-x-3 self-end sm:self-center">
+                <div className="flex items-center gap-2 self-end sm:self-center">
+                  <button
+                    type="button"
+                    onClick={(e) => handleContinueChat(e, item)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition-colors"
+                  >
+                    <span>Lanjutkan</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+
                   <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
                     {item.status}
                   </span>
@@ -214,7 +329,7 @@ export default function HistoryPage() {
                   <button
                     type="button"
                     onClick={(e) => handleDeleteItem(e, item.id)}
-                    className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 transition-colors ml-2"
+                    className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 transition-colors"
                     title="Hapus Riwayat"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -236,8 +351,13 @@ export default function HistoryPage() {
                   <MessageSquare className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white line-clamp-1">{selectedItem.activity}</h3>
-                  <p className="text-xs text-slate-400">{selectedItem.timestamp}</p>
+                  <h3 className="text-base font-bold text-white line-clamp-1">
+                    {selectedItem.activity}
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    {selectedItem.timestamp} •{' '}
+                    <span className="font-mono text-cyan-400">{selectedItem.sessionId}</span>
+                  </p>
                 </div>
               </div>
               <button
@@ -254,7 +374,8 @@ export default function HistoryPage() {
                 selectedItem.conversation.map((msg) => (
                   <div
                     key={msg.id}
-                    className={`flex items-start space-x-3 ${msg.sender === 'user' ? 'flex-row-reverse space-x-reverse' : ''}`}
+                    className={`flex items-start space-x-3 ${msg.sender === 'user' ? 'flex-row-reverse space-x-reverse' : ''
+                      }`}
                   >
                     <div
                       className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${msg.sender === 'user'
@@ -262,7 +383,11 @@ export default function HistoryPage() {
                           : 'bg-[#0c142b] border border-cyan-500/40 text-cyan-400'
                         }`}
                     >
-                      {msg.sender === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                      {msg.sender === 'user' ? (
+                        <User className="w-4 h-4" />
+                      ) : (
+                        <Bot className="w-4 h-4" />
+                      )}
                     </div>
 
                     <div
@@ -272,7 +397,9 @@ export default function HistoryPage() {
                         }`}
                     >
                       <p>{msg.text}</p>
-                      <span className="block text-[10px] opacity-60 mt-1 text-right">{msg.time}</span>
+                      <span className="block text-[10px] opacity-60 mt-1 text-right">
+                        {msg.time}
+                      </span>
                     </div>
                   </div>
                 ))
@@ -283,7 +410,15 @@ export default function HistoryPage() {
               )}
             </div>
 
-            <div className="p-4 bg-[#0e162f] border-t border-slate-800 flex justify-end">
+            <div className="p-4 bg-[#0e162f] border-t border-slate-800 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => handleContinueChat(null, selectedItem)}
+                className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-95 text-white font-semibold text-xs px-5 py-2.5 rounded-xl transition-all inline-flex items-center gap-1.5"
+              >
+                <span>Lanjutkan Percakapan</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
               <button
                 type="button"
                 onClick={() => setSelectedItem(null)}
