@@ -37,6 +37,7 @@ interface ChatMessage {
   file_path?: string | null;
   github_url?: string | null;
   recommendations?: RecommendationItem[];
+  awaitingLowMatchConfirmation?: boolean;
 }
 
 const STORAGE_KEY_PREFIX = 'edumate_chat_session_';
@@ -57,6 +58,7 @@ function TanyaAIContent() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [recommendedIds, setRecommendedIds] = useState<string[]>([]);
+  const [awaitingConfirmation, setAwaitingConfirmation] = useState<boolean>(false);
 
   const getAuthToken = (): string | null => {
     if (typeof window === 'undefined') return null;
@@ -66,18 +68,27 @@ function TanyaAIContent() {
     return localStorage.getItem('token');
   };
 
-  const persistSessionCache = (sid: string, msgs: ChatMessage[], recIds: string[]) => {
+  const persistSessionCache = (
+    sid: string,
+    msgs: ChatMessage[],
+    recIds: string[],
+    awaiting: boolean
+  ) => {
     if (typeof window === 'undefined' || !sid) return;
     sessionStorage.setItem(
       `${STORAGE_KEY_PREFIX}${sid}`,
-      JSON.stringify({ messages: msgs, recommendedIds: recIds })
+      JSON.stringify({
+        messages: msgs,
+        recommendedIds: recIds,
+        awaitingLowMatchConfirmation: awaiting,
+      })
     );
   };
 
   const createWelcomeMessage = (): ChatMessage => ({
     id: 'welcome-1',
     sender: 'ai',
-    text: 'Halo! Saya EduMate AI. Kirim ide proyek, berkas PDF/Word (maks. 4 MB), foto (JPG/PNG), atau link repositori GitHub agar saya rekomendasikan 3 lomba (kecocokan > 50%).',
+    text: 'Halo! Saya EduMate AI. Kirim ide proyek, berkas PDF/Word (maks. 4 MB), foto (JPG/PNG), atau link repositori GitHub agar saya rekomendasikan 3 lomba (prioritas kecocokan >= 50%).',
     time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
   });
 
@@ -123,6 +134,7 @@ function TanyaAIContent() {
           if (Array.isArray(cached.messages) && cached.messages.length > 0) {
             setMessages(cached.messages);
             setRecommendedIds(Array.isArray(cached.recommendedIds) ? cached.recommendedIds : []);
+            setAwaitingConfirmation(Boolean(cached.awaitingLowMatchConfirmation));
             return;
           }
         } catch {
@@ -161,11 +173,13 @@ function TanyaAIContent() {
           if (filtered.length === 0) {
             setMessages([createWelcomeMessage()]);
             setRecommendedIds([]);
+            setAwaitingConfirmation(false);
             return;
           }
 
           const formatted: ChatMessage[] = [];
           const collectedIds: string[] = [];
+          let lastAwaiting = false;
 
           filtered.forEach((chat: any) => {
             const chatTime = chat.created_at
@@ -191,18 +205,23 @@ function TanyaAIContent() {
               if (r.id && !collectedIds.includes(r.id)) collectedIds.push(r.id);
             });
 
+            const isAwaiting = Boolean(chat.awaiting_low_match_confirmation);
+            lastAwaiting = isAwaiting;
+
             formatted.push({
               id: `ai-${chat.id}`,
               sender: 'ai',
               text: chat.response || '',
               time: chatTime,
               recommendations: recs,
+              awaitingLowMatchConfirmation: isAwaiting,
             });
           });
 
           setMessages(formatted);
           setRecommendedIds(collectedIds);
-          persistSessionCache(targetSessionId, formatted, collectedIds);
+          setAwaitingConfirmation(lastAwaiting);
+          persistSessionCache(targetSessionId, formatted, collectedIds, lastAwaiting);
         } else {
           setMessages([createWelcomeMessage()]);
         }
@@ -230,10 +249,11 @@ function TanyaAIContent() {
     setSessionId(newSessionId);
     setMessages(welcome);
     setRecommendedIds([]);
+    setAwaitingConfirmation(false);
     setPromptInput('');
     setGithubUrl('');
     clearSelectedFile();
-    persistSessionCache(newSessionId, welcome, []);
+    persistSessionCache(newSessionId, welcome, [], false);
     router.push(`/student/chat?session=${newSessionId}`);
   };
 
@@ -254,9 +274,9 @@ function TanyaAIContent() {
     return [];
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!promptInput.trim() && !selectedFile && !githubUrl.trim()) return;
+  const sendMessageText = async (overrideText?: string) => {
+    const rawText = (overrideText ?? promptInput).trim();
+    if (!rawText && !selectedFile && !githubUrl.trim()) return;
 
     if (selectedFile && selectedFile.size > MAX_FILE_BYTES) {
       const sizeMb = (selectedFile.size / (1024 * 1024)).toFixed(1);
@@ -277,7 +297,6 @@ function TanyaAIContent() {
       hour: '2-digit',
       minute: '2-digit',
     });
-    const userText = promptInput.trim();
     const activeGithub = githubUrl.trim() || null;
     const activeFile = selectedFile;
     const userMsgId = `temp-user-${Date.now()}`;
@@ -286,7 +305,7 @@ function TanyaAIContent() {
       id: userMsgId,
       sender: 'user',
       text:
-        userText ||
+        rawText ||
         (activeGithub ? `Analisis repositori: ${activeGithub}` : 'Analisis berkas proyek'),
       time: userTime,
       file_path: activeFile ? activeFile.name : null,
@@ -295,14 +314,21 @@ function TanyaAIContent() {
 
     const nextMessagesWithUser = [...messages, userMsg];
     setMessages(nextMessagesWithUser);
-    persistSessionCache(sessionId, nextMessagesWithUser, recommendedIds);
+    persistSessionCache(
+      sessionId,
+      nextMessagesWithUser,
+      recommendedIds,
+      awaitingConfirmation
+    );
 
-    setPromptInput('');
+    if (overrideText === undefined) {
+      setPromptInput('');
+    }
     setLoading(true);
 
     const formData = new FormData();
     formData.append('session_id', sessionId);
-    formData.append('prompt', userText);
+    formData.append('prompt', rawText);
     formData.append('excluded_ids', JSON.stringify(recommendedIds));
     formData.append('min_match_score', '50');
     formData.append('limit', '3');
@@ -324,7 +350,7 @@ function TanyaAIContent() {
 
       if (res.status === 413) {
         setMessages(messages);
-        persistSessionCache(sessionId, messages, recommendedIds);
+        persistSessionCache(sessionId, messages, recommendedIds, awaitingConfirmation);
         alert(
           `Ukuran permintaan terlalu besar (HTTP 413). Batas upload server sekitar ${MAX_FILE_MB} MB; kompres PDF/dokumen lalu coba lagi.`
         );
@@ -340,6 +366,7 @@ function TanyaAIContent() {
 
       const result = await res.json();
       const recs = parseRecommendations(result);
+      const isAwaiting = Boolean(result?.awaiting_low_match_confirmation);
       const updatedIds = Array.from(
         new Set([...recommendedIds, ...recs.map((r) => r.id).filter(Boolean)])
       );
@@ -356,12 +383,14 @@ function TanyaAIContent() {
           minute: '2-digit',
         }),
         recommendations: recs,
+        awaitingLowMatchConfirmation: isAwaiting,
       };
 
       const finalMessages = [...nextMessagesWithUser, aiMsg];
       setMessages(finalMessages);
       setRecommendedIds(updatedIds);
-      persistSessionCache(sessionId, finalMessages, updatedIds);
+      setAwaitingConfirmation(isAwaiting);
+      persistSessionCache(sessionId, finalMessages, updatedIds, isAwaiting);
       clearSelectedFile();
     } catch (error) {
       console.error('Error sending message:', error);
@@ -369,6 +398,11 @@ function TanyaAIContent() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await sendMessageText();
   };
 
   const openDetailPage = (recs: RecommendationItem[]) => {
@@ -403,8 +437,8 @@ function TanyaAIContent() {
           >
             <div
               className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${msg.sender === 'user'
-                ? 'bg-gradient-to-tr from-blue-600 to-cyan-500 text-white'
-                : 'bg-[#0c142b] border border-cyan-500/40 text-cyan-400'
+                  ? 'bg-gradient-to-tr from-blue-600 to-cyan-500 text-white'
+                  : 'bg-[#0c142b] border border-cyan-500/40 text-cyan-400'
                 }`}
             >
               {msg.sender === 'user' ? (
@@ -416,11 +450,24 @@ function TanyaAIContent() {
 
             <div
               className={`max-w-4xl w-fit rounded-2xl p-4 text-sm leading-relaxed ${msg.sender === 'user'
-                ? 'bg-blue-600 text-white rounded-tr-none whitespace-pre-line'
-                : 'bg-[#0c142b] border border-slate-800 text-slate-200 rounded-tl-none space-y-3'
+                  ? 'bg-blue-600 text-white rounded-tr-none whitespace-pre-line'
+                  : 'bg-[#0c142b] border border-slate-800 text-slate-200 rounded-tl-none space-y-3'
                 }`}
             >
               {msg.text && <p className="whitespace-pre-line">{msg.text}</p>}
+
+              {msg.sender === 'ai' && msg.awaitingLowMatchConfirmation && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => sendMessageText('rekomendasikan')}
+                    className="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-semibold transition disabled:opacity-50"
+                  >
+                    Tampilkan Lomba (&lt; 50%) — Kirim &quot;rekomendasikan&quot;
+                  </button>
+                </div>
+              )}
 
               {msg.file_path && (
                 <div className="mt-2 text-xs text-cyan-200 flex items-center space-x-1">
@@ -455,7 +502,7 @@ function TanyaAIContent() {
                         </thead>
                         <tbody className="divide-y divide-slate-800 bg-[#070b19]/70">
                           {msg.recommendations.map((item) => {
-                            const isLow = item.kecocokan_persen < 50;
+                            const isWarning = item.kecocokan_persen <= 50;
                             return (
                               <tr key={item.id} className="align-top">
                                 <td className="p-2.5 font-semibold text-white">
@@ -482,9 +529,9 @@ function TanyaAIContent() {
                                 <td className="p-2.5 whitespace-nowrap">{item.deadline}</td>
                                 <td className="p-2.5 whitespace-nowrap">
                                   <span
-                                    className={`px-2 py-0.5 rounded-full font-semibold ${isLow
-                                      ? 'bg-amber-500/20 text-amber-300'
-                                      : 'bg-emerald-500/20 text-emerald-300'
+                                    className={`px-2 py-0.5 rounded-full font-semibold ${isWarning
+                                        ? 'bg-amber-500/20 text-amber-300'
+                                        : 'bg-emerald-500/20 text-emerald-300'
                                       }`}
                                   >
                                     {item.kecocokan_persen}%
@@ -498,20 +545,20 @@ function TanyaAIContent() {
                     </div>
 
                     {msg.recommendations.some(
-                      (r) => r.kecocokan_persen < 50 || r.catatan_kurang_cocok
+                      (r) => r.kecocokan_persen <= 50 || r.catatan_kurang_cocok
                     ) && (
                         <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs space-y-1">
                           <div className="flex items-center gap-1.5 font-semibold">
                             <AlertTriangle className="w-4 h-4 shrink-0" />
-                            <span>Catatan Penting (Kecocokan di bawah 50%)</span>
+                            <span>Catatan Kecocokan (&le; 50%)</span>
                           </div>
                           {msg.recommendations
-                            .filter((r) => r.kecocokan_persen < 50 || r.catatan_kurang_cocok)
+                            .filter((r) => r.kecocokan_persen <= 50 || r.catatan_kurang_cocok)
                             .map((r) => (
                               <p key={r.id}>
                                 • <strong>{r.nama_lomba}</strong> ({r.kecocokan_persen}%):{' '}
                                 {r.catatan_kurang_cocok ||
-                                  'Tidak disarankan karena cakupan proyek belum memenuhi kriteria utama lomba.'}
+                                  'Perlu penyesuaian cakupan proyek agar memenuhi kriteria utama lomba.'}
                               </p>
                             ))}
                         </div>
@@ -594,8 +641,8 @@ function TanyaAIContent() {
             title="Tambah link GitHub"
             onClick={() => setShowGithubInput((v) => !v)}
             className={`p-2 rounded-xl transition-colors ${showGithubInput
-              ? 'bg-cyan-500/20 text-cyan-300'
-              : 'hover:bg-slate-800 text-slate-400 hover:text-cyan-400'
+                ? 'bg-cyan-500/20 text-cyan-300'
+                : 'hover:bg-slate-800 text-slate-400 hover:text-cyan-400'
               }`}
           >
             <GitBranch className="w-5 h-5" />
@@ -603,7 +650,7 @@ function TanyaAIContent() {
 
           <input
             type="text"
-            placeholder="Ketik ide proyek, tanya rekomendasi lomba lain, atau unggah berkas..."
+            placeholder="Ketik ide proyek, ketik 'rekomendasikan' jika diminta, atau unggah berkas..."
             className="flex-1 bg-transparent text-white text-sm focus:outline-none px-2"
             value={promptInput}
             onChange={(e) => setPromptInput(e.target.value)}
