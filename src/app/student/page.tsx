@@ -7,7 +7,6 @@ import {
   ExternalLink,
   Sparkles,
   Search,
-  Calendar,
   LogOut,
   Bot,
   RefreshCw,
@@ -195,11 +194,6 @@ export default function StudentDashboardPage() {
                     </div>
 
                     <div className="space-y-3 pt-3 border-t border-slate-800/80">
-                      <div className="flex items-center text-[11px] text-amber-300">
-                        <Calendar className="w-3.5 h-3.5 mr-1.5 shrink-0" />
-                        <span>Deadline: {comp.deadline}</span>
-                      </div>
-
                       <a
                         href={comp.social_media_link}
                         target="_blank"
