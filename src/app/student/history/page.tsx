@@ -59,7 +59,7 @@ export default function HistoryPage() {
     const token = getCookie('token') || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
 
     try {
-      const res = await fetch('http://localhost:8000/student/chat/history', {
+      const res = await fetch('/api/student/chat/history', {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -67,7 +67,7 @@ export default function HistoryPage() {
 
       if (res.ok) {
         const result = await res.json();
-        
+
         const formattedData: HistoryItem[] = (result.data || []).map((item: any) => {
           const createdAt = new Date(item.created_at);
           const timeStr = createdAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -122,7 +122,7 @@ export default function HistoryPage() {
     if (confirm('Apakah Anda yakin ingin menghapus riwayat ini?')) {
       const token = getCookie('token') || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
       try {
-        const res = await fetch(`http://localhost:8000/student/chat/history/${id}`, {
+        const res = await fetch(`/api/student/chat/history/${id}`, {
           method: 'DELETE',
           headers: {
             Authorization: `Bearer ${token}`,
@@ -257,21 +257,19 @@ export default function HistoryPage() {
                     className={`flex items-start space-x-3 ${msg.sender === 'user' ? 'flex-row-reverse space-x-reverse' : ''}`}
                   >
                     <div
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                        msg.sender === 'user'
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${msg.sender === 'user'
                           ? 'bg-gradient-to-tr from-blue-600 to-cyan-500 text-white'
                           : 'bg-[#0c142b] border border-cyan-500/40 text-cyan-400'
-                      }`}
+                        }`}
                     >
                       {msg.sender === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
                     </div>
 
                     <div
-                      className={`max-w-md rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
-                        msg.sender === 'user'
+                      className={`max-w-md rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${msg.sender === 'user'
                           ? 'bg-blue-600 text-white rounded-tr-none'
                           : 'bg-[#0c142b] border border-slate-800 text-slate-200 rounded-tl-none'
-                      }`}
+                        }`}
                     >
                       <p>{msg.text}</p>
                       <span className="block text-[10px] opacity-60 mt-1 text-right">{msg.time}</span>

@@ -36,7 +36,7 @@ export default function TanyaAIPage() {
     }
 
     try {
-      const res = await fetch('http://localhost:8000/student/chat/history', {
+      const res = await fetch('/api/student/chat/history', {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -53,8 +53,8 @@ export default function TanyaAIPage() {
         const historyItems = Array.isArray(result.data)
           ? result.data
           : Array.isArray(result)
-          ? result
-          : [];
+            ? result
+            : [];
 
         const formattedMessages: ChatMessage[] = [];
 
@@ -135,7 +135,7 @@ export default function TanyaAIPage() {
     }
 
     try {
-      const res = await fetch('http://localhost:8000/student/chat', {
+      const res = await fetch('/api/student/chat', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -178,26 +178,23 @@ export default function TanyaAIPage() {
         {messages.map((msg) => (
           <div
             key={msg.id}
-            className={`flex items-start space-x-3 ${
-              msg.sender === 'user' ? 'flex-row-reverse space-x-reverse' : ''
-            }`}
+            className={`flex items-start space-x-3 ${msg.sender === 'user' ? 'flex-row-reverse space-x-reverse' : ''
+              }`}
           >
             <div
-              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                msg.sender === 'user'
+              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${msg.sender === 'user'
                   ? 'bg-gradient-to-tr from-blue-600 to-cyan-500 text-white'
                   : 'bg-[#0c142b] border border-cyan-500/40 text-cyan-400'
-              }`}
+                }`}
             >
               {msg.sender === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
             </div>
 
             <div
-              className={`max-w-xl rounded-2xl p-4 text-sm leading-relaxed whitespace-pre-line ${
-                msg.sender === 'user'
+              className={`max-w-xl rounded-2xl p-4 text-sm leading-relaxed whitespace-pre-line ${msg.sender === 'user'
                   ? 'bg-blue-600 text-white rounded-tr-none'
                   : 'bg-[#0c142b] border border-slate-800 text-slate-200 rounded-tl-none'
-              }`}
+                }`}
             >
               <p>{msg.text}</p>
               {msg.file_path && (

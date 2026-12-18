@@ -1,16 +1,16 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { 
-  Users, 
-  UserPlus, 
-  Trash2, 
-  Mail, 
-  Lock, 
-  User as UserIcon, 
-  Shield, 
+import {
+  Users,
+  UserPlus,
+  Trash2,
+  Mail,
+  Lock,
+  User as UserIcon,
+  Shield,
   Search,
-  AlertCircle
+  AlertCircle,
 } from "lucide-react";
 
 interface UserItem {
@@ -36,16 +36,16 @@ export default function KelolaUserPage() {
   const [role, setRole] = useState<string>("mahasiswa");
   const [submitting, setSubmitting] = useState<boolean>(false);
 
-  const API_BASE_URL = "http://127.0.0.1:8000";
+  const API_BASE_URL = "/api";
 
   // Fetch seluruh user dari database PostgreSQL
   const fetchUsers = async () => {
     try {
       const token = localStorage.getItem("access_token");
       const res = await fetch(`${API_BASE_URL}/admin/users`, {
-        headers: { 
+        headers: {
           Authorization: `Bearer ${token}`,
-          "Cache-Control": "no-cache"
+          "Cache-Control": "no-cache",
         },
       });
 
@@ -228,13 +228,12 @@ export default function KelolaUserPage() {
                       <td className="p-3.5 text-slate-300">{u.email}</td>
                       <td className="p-3.5">
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize ${
-                            u.role === "admin"
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize ${u.role === "admin"
                               ? "bg-purple-500/10 text-purple-300 border-purple-500/30"
                               : u.role === "dosen"
-                              ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
-                              : "bg-cyan-500/10 text-cyan-300 border-cyan-500/30"
-                          }`}
+                                ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
+                                : "bg-cyan-500/10 text-cyan-300 border-cyan-500/30"
+                            }`}
                         >
                           {u.role}
                         </span>

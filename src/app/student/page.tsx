@@ -30,7 +30,7 @@ export default function StudentDashboardPage() {
   const [search, setSearch] = useState<string>("");
   const [userName, setUserName] = useState<string>("Mahasiswa");
 
-  const API_BASE_URL = "http://127.0.0.1:8000";
+  const API_BASE_URL = "/api";
 
   const fetchCompetitions = async () => {
     setLoading(true);
@@ -168,21 +168,20 @@ export default function StudentDashboardPage() {
                     <div className="space-y-2">
                       <div className="flex items-center space-x-2">
                         <span
-                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border inline-flex items-center space-x-1 ${
-                            isKemdikbud
+                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border inline-flex items-center space-x-1 ${isKemdikbud
                               ? "bg-blue-500/10 text-blue-300 border-blue-500/30"
                               : isDevpost
-                              ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-                              : "bg-cyan-500/10 text-cyan-300 border-cyan-500/30"
-                          }`}
+                                ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
+                                : "bg-cyan-500/10 text-cyan-300 border-cyan-500/30"
+                            }`}
                         >
                           <Code className="w-3 h-3 mr-1" />
                           <span>
                             {isKemdikbud
                               ? "Puspresnas Kemdikbud"
                               : isDevpost
-                              ? "Devpost Hackathon"
-                              : "Lomba IT Verified"}
+                                ? "Devpost Hackathon"
+                                : "Lomba IT Verified"}
                           </span>
                         </span>
                       </div>

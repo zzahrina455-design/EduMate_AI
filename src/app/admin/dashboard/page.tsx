@@ -38,7 +38,7 @@ export default function AdminDashboardPage() {
   const [activities, setActivities] = useState<UserActivity[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
-  const API_BASE_URL = "http://127.0.0.1:8000";
+  const API_BASE_URL = "/api";
 
   // Fetch data dashboard dari Backend API menggunakan access_token
   const fetchDashboardData = async () => {
@@ -55,15 +55,15 @@ export default function AdminDashboardPage() {
 
       const [resStats, resActivities] = await Promise.all([
         fetch(`${API_BASE_URL}/admin/dashboard`, {
-          headers: { 
+          headers: {
             Authorization: `Bearer ${token}`,
-            "Cache-Control": "no-cache"
+            "Cache-Control": "no-cache",
           },
         }),
         fetch(`${API_BASE_URL}/admin/activities`, {
-          headers: { 
+          headers: {
             Authorization: `Bearer ${token}`,
-            "Cache-Control": "no-cache"
+            "Cache-Control": "no-cache",
           },
         }),
       ]);

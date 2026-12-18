@@ -20,7 +20,7 @@ export default function AdminAiHistoryPage() {
   const [search, setSearch] = useState<string>("");
   const [filterFeature, setFilterFeature] = useState<string>("all");
 
-  const API_BASE_URL = "http://127.0.0.1:8000";
+  const API_BASE_URL = "/api";
 
   const fetchHistory = async () => {
     setLoading(true);
@@ -144,11 +144,10 @@ export default function AdminAiHistoryPage() {
                       </td>
                       <td className="p-3.5">
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold border inline-flex items-center space-x-1 ${
-                            item.feature === "Tanya AI"
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold border inline-flex items-center space-x-1 ${item.feature === "Tanya AI"
                               ? "bg-blue-500/10 text-blue-300 border-blue-500/30"
                               : "bg-purple-500/10 text-purple-300 border-purple-500/30"
-                          }`}
+                            }`}
                         >
                           {item.feature === "Tanya AI" ? (
                             <Bot className="w-3 h-3 mr-1" />
