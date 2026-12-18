@@ -25,7 +25,7 @@ export default function ProfilePage() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const token = localStorage.getItem('token') || localStorage.getItem('access_token'); 
+        const token = localStorage.getItem('token') || localStorage.getItem('access_token');
         if (!token) {
           router.push('/login');
           return;
@@ -75,7 +75,7 @@ export default function ProfilePage() {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('access_token');
-      
+
       // Menggunakan jalur proxy /api
       const response = await fetch('/api/student/profile', {
         method: 'PUT',
@@ -124,7 +124,7 @@ export default function ProfilePage() {
             <User className="w-6 h-6 text-cyan-400" />
             <span>Profil Mahasiswa</span>
           </h1>
-          <p className="text-slate-400 text-sm mt-1">Informasi data diri akademik dan pengaturan akun.</p>
+          <p className="text-slate-400 text-sm mt-1">Informasi data diri dan pengaturan akun.</p>
         </div>
       </div>
 
@@ -137,9 +137,6 @@ export default function ProfilePage() {
             </div>
             <h2 className="text-xl font-bold text-white">{userProfile.name || 'Mahasiswa'}</h2>
             <p className="text-cyan-400 text-sm font-medium mt-0.5">{userProfile.nim || 'Belum ada NIM'}</p>
-            <div className="mt-4 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-semibold">
-              Mahasiswa Aktif
-            </div>
           </div>
 
           {/* Tombol Keluar */}
@@ -156,7 +153,7 @@ export default function ProfilePage() {
         {/* Form Edit Profil Kanan */}
         <div className="lg:col-span-2 bg-[#0c142b] border border-slate-800 rounded-3xl p-6 lg:p-8 space-y-6">
           <h3 className="text-lg font-bold text-white border-b border-slate-800 pb-3">
-            Informasi Akademik &amp; Kontak
+            Informasi Data Diri &amp; Kontak
           </h3>
 
           <form onSubmit={handleSave} className="space-y-6">

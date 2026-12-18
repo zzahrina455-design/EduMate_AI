@@ -88,7 +88,7 @@ export default function StudentDashboardPage() {
             <span>Selamat Datang, {userName}!</span>
           </h1>
           <p className="text-slate-400 text-sm mt-1">
-            Rekomendasi info lomba Teknik Informatika (GEMASTIK, Hackathon, AI, Web/Mobile) langsung dari Puspresnas & Devpost.
+            EduMate AI siap merekomendasikan lomba yang sesuai dengan ide dan proyek kamu.
           </p>
         </div>
 
@@ -119,7 +119,7 @@ export default function StudentDashboardPage() {
           <div className="flex items-center space-x-2">
             <Trophy className="w-5 h-5 text-amber-400" />
             <h2 className="text-lg font-bold text-white">
-              Info Lomba Teknik Informatika (Real-Time RAG)
+              Info Lomba
             </h2>
           </div>
 
@@ -130,7 +130,7 @@ export default function StudentDashboardPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari GEMASTIK, Hackathon, AI..."
+                placeholder="Cari Perlombaan..."
                 className="w-full bg-[#070b19] border border-slate-800 rounded-xl py-2 pl-10 pr-4 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition"
               />
             </div>
@@ -147,13 +147,13 @@ export default function StudentDashboardPage() {
 
         {loading ? (
           <div className="text-center py-12 text-slate-500 text-xs">
-            Sinkronisasi data lomba TI dari Puspresnas & Devpost...
+            Sinkronisasi data lomba ...
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredCompetitions.length === 0 ? (
               <div className="col-span-full text-center py-8 text-slate-500 text-xs">
-                Belum ada informasi lomba Teknik Informatika ditemukan.
+                Belum ada informasi lomba ditemukan.
               </div>
             ) : (
               filteredCompetitions.map((comp) => {
@@ -181,7 +181,7 @@ export default function StudentDashboardPage() {
                               ? "Puspresnas Kemdikbud"
                               : isDevpost
                                 ? "Devpost Hackathon"
-                                : "Lomba IT Verified"}
+                                : "Lomba Verified"}
                           </span>
                         </span>
                       </div>

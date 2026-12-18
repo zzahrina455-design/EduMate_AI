@@ -251,7 +251,7 @@ export default function HistoryPage() {
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center space-x-2">
             <HistoryIcon className="w-6 h-6 text-cyan-400" />
-            <span>Riwayat Aktivitas Akademik</span>
+            <span>Riwayat Aktivitas</span>
           </h1>
           <p className="text-slate-400 text-sm mt-1">
             Daftar rekam jejak konsultasi Tanya AI dan analisis lomba Anda.
@@ -379,8 +379,8 @@ export default function HistoryPage() {
                   >
                     <div
                       className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${msg.sender === 'user'
-                          ? 'bg-gradient-to-tr from-blue-600 to-cyan-500 text-white'
-                          : 'bg-[#0c142b] border border-cyan-500/40 text-cyan-400'
+                        ? 'bg-gradient-to-tr from-blue-600 to-cyan-500 text-white'
+                        : 'bg-[#0c142b] border border-cyan-500/40 text-cyan-400'
                         }`}
                     >
                       {msg.sender === 'user' ? (
@@ -392,8 +392,8 @@ export default function HistoryPage() {
 
                     <div
                       className={`max-w-md rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${msg.sender === 'user'
-                          ? 'bg-blue-600 text-white rounded-tr-none'
-                          : 'bg-[#0c142b] border border-slate-800 text-slate-200 rounded-tl-none'
+                        ? 'bg-blue-600 text-white rounded-tr-none'
+                        : 'bg-[#0c142b] border border-slate-800 text-slate-200 rounded-tl-none'
                         }`}
                     >
                       <p>{msg.text}</p>

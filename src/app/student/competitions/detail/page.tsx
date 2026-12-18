@@ -234,8 +234,8 @@ function CompetitionDetailContent() {
                                     </h2>
                                     <span
                                         className={`px-3 py-1 rounded-full text-xs font-semibold ${isLow
-                                                ? 'bg-amber-500/15 text-amber-300'
-                                                : 'bg-cyan-500/15 text-cyan-300'
+                                            ? 'bg-amber-500/15 text-amber-300'
+                                            : 'bg-cyan-500/15 text-cyan-300'
                                             }`}
                                     >
                                         Kecocokan: {item.kecocokan_persen}%
