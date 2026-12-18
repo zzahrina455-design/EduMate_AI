@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, Suspense, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Send,
@@ -40,11 +40,14 @@ interface ChatMessage {
 }
 
 const STORAGE_KEY_PREFIX = 'edumate_chat_session_';
+const MAX_FILE_MB = 4;
+const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
 
 function TanyaAIContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const querySessionId = searchParams.get('session');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [sessionId, setSessionId] = useState<string>('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -74,9 +77,32 @@ function TanyaAIContent() {
   const createWelcomeMessage = (): ChatMessage => ({
     id: 'welcome-1',
     sender: 'ai',
-    text: 'Halo! Saya EduMate AI. Kirim ide proyek, berkas PDF/Word, foto (JPG/PNG), atau link repositori GitHub agar saya rekomendasikan 3 lomba (kecocokan > 50%).',
+    text: 'Halo! Saya EduMate AI. Kirim ide proyek, berkas PDF/Word (maks. 4 MB), foto (JPG/PNG), atau link repositori GitHub agar saya rekomendasikan 3 lomba (kecocokan > 50%).',
     time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
   });
+
+  const clearSelectedFile = () => {
+    setSelectedFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > MAX_FILE_BYTES) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      alert(
+        `Ukuran berkas ${sizeMb} MB melebihi batas server (${MAX_FILE_MB} MB). Silakan kompres PDF/dokumen terlebih dahulu.`
+      );
+      e.target.value = '';
+      return;
+    }
+
+    setSelectedFile(file);
+  };
 
   const loadSession = useCallback(
     async (targetSessionId: string) => {
@@ -87,7 +113,6 @@ function TanyaAIContent() {
         return;
       }
 
-      // Cek cache lokal untuk sesi ini (membantu saat melanjutkan dari Riwayat)
       const cachedRaw =
         typeof window !== 'undefined'
           ? sessionStorage.getItem(`${STORAGE_KEY_PREFIX}${targetSessionId}`)
@@ -128,7 +153,9 @@ function TanyaAIContent() {
               : [];
 
           const filtered = historyItems.filter((chat: any) =>
-            chat.session_id ? String(chat.session_id) === String(targetSessionId) : !querySessionId
+            chat.session_id
+              ? String(chat.session_id) === String(targetSessionId)
+              : !querySessionId
           );
 
           if (filtered.length === 0) {
@@ -205,7 +232,7 @@ function TanyaAIContent() {
     setRecommendedIds([]);
     setPromptInput('');
     setGithubUrl('');
-    setSelectedFile(null);
+    clearSelectedFile();
     persistSessionCache(newSessionId, welcome, []);
     router.push(`/student/chat?session=${newSessionId}`);
   };
@@ -231,6 +258,14 @@ function TanyaAIContent() {
     e.preventDefault();
     if (!promptInput.trim() && !selectedFile && !githubUrl.trim()) return;
 
+    if (selectedFile && selectedFile.size > MAX_FILE_BYTES) {
+      const sizeMb = (selectedFile.size / (1024 * 1024)).toFixed(1);
+      alert(
+        `Ukuran berkas ${sizeMb} MB melebihi batas server (${MAX_FILE_MB} MB). Silakan kompres berkas terlebih dahulu.`
+      );
+      return;
+    }
+
     const token = getAuthToken();
     if (!token) {
       alert('Sesi login telah habis. Silakan login ulang.');
@@ -245,9 +280,10 @@ function TanyaAIContent() {
     const userText = promptInput.trim();
     const activeGithub = githubUrl.trim() || null;
     const activeFile = selectedFile;
+    const userMsgId = `temp-user-${Date.now()}`;
 
     const userMsg: ChatMessage = {
-      id: `temp-user-${Date.now()}`,
+      id: userMsgId,
       sender: 'user',
       text:
         userText ||
@@ -286,6 +322,15 @@ function TanyaAIContent() {
         return;
       }
 
+      if (res.status === 413) {
+        setMessages(messages);
+        persistSessionCache(sessionId, messages, recommendedIds);
+        alert(
+          `Ukuran permintaan terlalu besar (HTTP 413). Batas upload server sekitar ${MAX_FILE_MB} MB; kompres PDF/dokumen lalu coba lagi.`
+        );
+        return;
+      }
+
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
         console.error('Backend chat error:', res.status, errText);
@@ -317,7 +362,7 @@ function TanyaAIContent() {
       setMessages(finalMessages);
       setRecommendedIds(updatedIds);
       persistSessionCache(sessionId, finalMessages, updatedIds);
-      setSelectedFile(null);
+      clearSelectedFile();
     } catch (error) {
       console.error('Error sending message:', error);
       alert('Terjadi kesalahan koneksi ke server.');
@@ -328,17 +373,13 @@ function TanyaAIContent() {
 
   const openDetailPage = (recs: RecommendationItem[]) => {
     if (typeof window !== 'undefined') {
-      sessionStorage.setItem(
-        `edumate_detail_${sessionId}`,
-        JSON.stringify(recs)
-      );
+      sessionStorage.setItem(`edumate_detail_${sessionId}`, JSON.stringify(recs));
     }
     router.push(`/student/competitions/detail?session=${encodeURIComponent(sessionId)}`);
   };
 
   return (
     <div className="flex flex-col h-[calc(100vh-100px)] max-w-6xl mx-auto p-4">
-      {/* Header Aksi Chat */}
       <div className="flex items-center justify-between mb-3 px-1">
         <div className="text-xs text-slate-400">
           Sesi aktif: <span className="text-cyan-400 font-mono">{sessionId}</span>
@@ -353,7 +394,6 @@ function TanyaAIContent() {
         </button>
       </div>
 
-      {/* Area Percakapan */}
       <div className="flex-1 overflow-y-auto space-y-4 p-4 bg-[#070b19] border border-slate-800 rounded-3xl mb-4">
         {messages.map((msg) => (
           <div
@@ -504,7 +544,6 @@ function TanyaAIContent() {
         )}
       </div>
 
-      {/* Form Input */}
       <form onSubmit={handleSubmit} className="flex flex-col gap-2">
         {showGithubInput && (
           <div className="flex items-center gap-2 bg-[#0c142b] border border-slate-800 px-3 py-2 rounded-xl text-xs">
@@ -521,10 +560,13 @@ function TanyaAIContent() {
 
         {selectedFile && (
           <div className="text-xs text-cyan-400 bg-cyan-950/40 border border-cyan-800/50 p-2 rounded-xl flex items-center justify-between w-fit">
-            <span>Berkas dipilih: {selectedFile.name}</span>
+            <span>
+              Berkas dipilih: {selectedFile.name} (
+              {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB)
+            </span>
             <button
               type="button"
-              onClick={() => setSelectedFile(null)}
+              onClick={clearSelectedFile}
               className="ml-2 text-rose-400 hover:underline"
             >
               Batal
@@ -534,15 +576,16 @@ function TanyaAIContent() {
 
         <div className="flex items-center space-x-2 bg-[#0c142b] border border-slate-800 p-2 rounded-2xl">
           <label
-            title="Unggah PDF, Word, JPG, atau PNG"
+            title={`Unggah PDF, Word, JPG, atau PNG (maks. ${MAX_FILE_MB} MB)`}
             className="cursor-pointer p-2 hover:bg-slate-800 rounded-xl transition-colors text-slate-400 hover:text-cyan-400"
           >
             <Paperclip className="w-5 h-5" />
             <input
+              ref={fileInputRef}
               type="file"
               accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
               className="hidden"
-              onChange={(e) => e.target.files?.[0] && setSelectedFile(e.target.files[0])}
+              onChange={handleFileChange}
             />
           </label>
 
