@@ -2,7 +2,8 @@
 
 import React, { Suspense, useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Printer, ArrowLeft, ExternalLink, AlertTriangle } from 'lucide-react';
+import { Download, ArrowLeft, ExternalLink, AlertTriangle, Loader2 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 import type { RecommendationItem } from '@/app/student/chat/page';
 
 function CompetitionDetailContent() {
@@ -10,6 +11,7 @@ function CompetitionDetailContent() {
     const router = useRouter();
     const sessionId = searchParams.get('session') || '';
     const [items, setItems] = useState<RecommendationItem[]>([]);
+    const [downloading, setDownloading] = useState<boolean>(false);
 
     useEffect(() => {
         if (!sessionId || typeof window === 'undefined') return;
@@ -45,14 +47,134 @@ function CompetitionDetailContent() {
     }, [sessionId]);
 
     const handleExportPdf = () => {
-        if (typeof window !== 'undefined') {
-            window.print();
+        if (items.length === 0 || downloading) return;
+        setDownloading(true);
+
+        try {
+            const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const margin = 40;
+            const contentWidth = pageWidth - margin * 2;
+            let y = 48;
+
+            const ensureSpace = (neededHeight: number) => {
+                if (y + neededHeight > pageHeight - margin) {
+                    doc.addPage();
+                    y = 48;
+                }
+            };
+
+            const writeWrapped = (
+                text: string,
+                fontSize: number,
+                style: 'normal' | 'bold' = 'normal',
+                color: [number, number, number] = [30, 41, 59],
+                lineHeight = 1.4,
+                indent = 0
+            ) => {
+                doc.setFont('helvetica', style);
+                doc.setFontSize(fontSize);
+                doc.setTextColor(color[0], color[1], color[2]);
+
+                const lines = doc.splitTextToSize(text || '-', contentWidth - indent);
+                const step = fontSize * lineHeight;
+
+                for (const line of lines) {
+                    ensureSpace(step + 4);
+                    doc.text(line, margin + indent, y);
+                    y += step;
+                }
+            };
+
+            // Header dokumen
+            writeWrapped('Detail Rekomendasi Lomba & Evaluasi Projek', 16, 'bold', [15, 23, 42]);
+            y += 2;
+            writeWrapped(
+                `Sesi: ${sessionId || '-'}  |  Dicetak: ${new Date().toLocaleString('id-ID')}`,
+                9,
+                'normal',
+                [100, 116, 139]
+            );
+            y += 12;
+
+            items.forEach((item, idx) => {
+                ensureSpace(90);
+
+                // Garis pemisah kartu
+                doc.setDrawColor(203, 213, 225);
+                doc.line(margin, y, pageWidth - margin, y);
+                y += 14;
+
+                writeWrapped(
+                    `${idx + 1}. ${item.nama_lomba}  (Kecocokan: ${item.kecocokan_persen}%)`,
+                    12,
+                    'bold',
+                    [8, 145, 178]
+                );
+                y += 4;
+
+                writeWrapped(`Kategori: ${item.kategori || '-'}`, 10, 'normal', [30, 41, 59]);
+                writeWrapped(`Tingkatan: ${item.tingkatan || '-'}`, 10, 'normal', [30, 41, 59]);
+                writeWrapped(`Deadline: ${item.deadline || '-'}`, 10, 'normal', [30, 41, 59]);
+                writeWrapped(
+                    `Link Instagram: ${item.instagram_url || '-'}`,
+                    10,
+                    'normal',
+                    [30, 41, 59]
+                );
+                writeWrapped(
+                    `Persyaratan: ${item.persyaratan || '-'}`,
+                    10,
+                    'normal',
+                    [30, 41, 59]
+                );
+
+                if (item.kecocokan_persen < 50) {
+                    y += 4;
+                    writeWrapped(
+                        `Catatan: ${item.catatan_kurang_cocok ||
+                        'Tidak disarankan karena tingkat kecocokan di bawah 50%.'
+                        }`,
+                        10,
+                        'bold',
+                        [180, 83, 9]
+                    );
+                }
+
+                y += 6;
+                writeWrapped('Kekurangan Projek:', 10, 'bold', [190, 18, 60]);
+                const deficiencies =
+                    item.kekurangan_proyek && item.kekurangan_proyek.length > 0
+                        ? item.kekurangan_proyek
+                        : ['Belum ada catatan kekurangan spesifik.'];
+                deficiencies.forEach((k) => {
+                    writeWrapped(`• ${k}`, 9.5, 'normal', [51, 65, 85], 1.35, 10);
+                });
+
+                y += 6;
+                writeWrapped('Perbaikan untuk Menambah Peluang Lolos:', 10, 'bold', [4, 120, 87]);
+                const improvements =
+                    item.saran_perbaikan && item.saran_perbaikan.length > 0
+                        ? item.saran_perbaikan
+                        : ['Lengkapi bukti uji coba dan kesesuaian rubrik lomba.'];
+                improvements.forEach((s) => {
+                    writeWrapped(`• ${s}`, 9.5, 'normal', [51, 65, 85], 1.35, 10);
+                });
+
+                y += 14;
+            });
+
+            const safeSession = (sessionId || 'edumate').replace(/[^a-zA-Z0-9_-]/g, '_');
+            doc.save(`detail-rekomendasi-${safeSession}.pdf`);
+        } finally {
+            setDownloading(false);
         }
     };
 
     return (
-        <div className="max-w-5xl mx-auto p-6 space-y-6 print:max-w-none print:p-0 print:bg-white print:text-slate-900">
-            <div className="flex items-center justify-between gap-3 print:hidden">
+        <div className="max-w-5xl mx-auto p-6 space-y-6">
+            <div className="flex items-center justify-between gap-3">
                 <button
                     type="button"
                     onClick={() =>
@@ -71,21 +193,24 @@ function CompetitionDetailContent() {
                 <button
                     type="button"
                     onClick={handleExportPdf}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition"
+                    disabled={items.length === 0 || downloading}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 text-xs font-bold transition"
                 >
-                    <Printer className="w-4 h-4" />
-                    <span>Export PDF</span>
+                    {downloading ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                        <Download className="w-4 h-4" />
+                    )}
+                    <span>{downloading ? 'Mengunduh...' : 'Export PDF'}</span>
                 </button>
             </div>
 
             <div className="space-y-1">
-                <h1 className="text-2xl font-bold text-white print:text-slate-900">
+                <h1 className="text-2xl font-bold text-white">
                     Detail Rekomendasi Lomba & Evaluasi Projek
                 </h1>
                 {sessionId && (
-                    <p className="text-xs text-slate-400 font-mono print:text-slate-600">
-                        Sesi: {sessionId}
-                    </p>
+                    <p className="text-xs text-slate-400 font-mono">Sesi: {sessionId}</p>
                 )}
             </div>
 
@@ -101,58 +226,57 @@ function CompetitionDetailContent() {
                         return (
                             <article
                                 key={item.id || `${idx}`}
-                                className="p-6 rounded-2xl bg-[#0c142b] border border-slate-800 space-y-4 break-inside-avoid print:bg-white print:border-slate-300 print:text-slate-900"
+                                className="p-6 rounded-2xl bg-[#0c142b] border border-slate-800 space-y-4"
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <h2 className="text-lg font-bold text-white print:text-slate-900">
+                                    <h2 className="text-lg font-bold text-white">
                                         {idx + 1}. {item.nama_lomba}
                                     </h2>
                                     <span
                                         className={`px-3 py-1 rounded-full text-xs font-semibold ${isLow
-                                                ? 'bg-amber-500/15 text-amber-300 print:bg-amber-100 print:text-amber-900'
-                                                : 'bg-cyan-500/15 text-cyan-300 print:bg-cyan-100 print:text-cyan-900'
+                                                ? 'bg-amber-500/15 text-amber-300'
+                                                : 'bg-cyan-500/15 text-cyan-300'
                                             }`}
                                     >
                                         Kecocokan: {item.kecocokan_persen}%
                                     </span>
                                 </div>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-300 print:text-slate-800">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-300">
                                     <div>
-                                        <strong className="text-white print:text-slate-900">Kategori:</strong>{' '}
+                                        <strong className="text-white">Kategori:</strong>{' '}
                                         <span className="capitalize">{item.kategori}</span>
                                     </div>
                                     <div>
-                                        <strong className="text-white print:text-slate-900">Tingkatan:</strong>{' '}
+                                        <strong className="text-white">Tingkatan:</strong>{' '}
                                         <span className="capitalize">{item.tingkatan}</span>
                                     </div>
                                     <div>
-                                        <strong className="text-white print:text-slate-900">Deadline:</strong>{' '}
-                                        {item.deadline}
+                                        <strong className="text-white">Deadline:</strong> {item.deadline}
                                     </div>
                                     <div>
-                                        <strong className="text-white print:text-slate-900">Link Instagram:</strong>{' '}
+                                        <strong className="text-white">Link Instagram:</strong>{' '}
                                         {item.instagram_url ? (
                                             <a
                                                 href={item.instagram_url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="text-cyan-400 hover:underline inline-flex items-center gap-1 print:text-blue-700"
+                                                className="text-cyan-400 hover:underline inline-flex items-center gap-1"
                                             >
-                                                Buka Postingan <ExternalLink className="w-3 h-3 print:hidden" />
+                                                Buka Postingan <ExternalLink className="w-3 h-3" />
                                             </a>
                                         ) : (
                                             '-'
                                         )}
                                     </div>
                                     <div className="sm:col-span-2">
-                                        <strong className="text-white print:text-slate-900">Persyaratan:</strong>{' '}
+                                        <strong className="text-white">Persyaratan:</strong>{' '}
                                         {item.persyaratan}
                                     </div>
                                 </div>
 
                                 {isLow && (
-                                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-2 print:bg-amber-50 print:border-amber-300 print:text-amber-900">
+                                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-2">
                                         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                                         <span>
                                             {item.catatan_kurang_cocok ||
@@ -162,11 +286,11 @@ function CompetitionDetailContent() {
                                 )}
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                                    <div className="p-4 rounded-xl bg-[#070b19] border border-slate-800 print:bg-slate-50 print:border-slate-300">
-                                        <h3 className="font-bold text-rose-300 mb-2 print:text-rose-800">
+                                    <div className="p-4 rounded-xl bg-[#070b19] border border-slate-800">
+                                        <h3 className="font-bold text-rose-300 mb-2">
                                             Kekurangan Projek
                                         </h3>
-                                        <ul className="list-disc pl-4 space-y-1 text-slate-300 print:text-slate-800">
+                                        <ul className="list-disc pl-4 space-y-1 text-slate-300">
                                             {(item.kekurangan_proyek?.length
                                                 ? item.kekurangan_proyek
                                                 : ['Belum ada catatan kekurangan spesifik.']
@@ -176,11 +300,11 @@ function CompetitionDetailContent() {
                                         </ul>
                                     </div>
 
-                                    <div className="p-4 rounded-xl bg-[#070b19] border border-slate-800 print:bg-slate-50 print:border-slate-300">
-                                        <h3 className="font-bold text-emerald-300 mb-2 print:text-emerald-800">
+                                    <div className="p-4 rounded-xl bg-[#070b19] border border-slate-800">
+                                        <h3 className="font-bold text-emerald-300 mb-2">
                                             Perbaikan untuk Menambah Peluang Lolos
                                         </h3>
-                                        <ul className="list-disc pl-4 space-y-1 text-slate-300 print:text-slate-800">
+                                        <ul className="list-disc pl-4 space-y-1 text-slate-300">
                                             {(item.saran_perbaikan?.length
                                                 ? item.saran_perbaikan
                                                 : ['Lengkapi bukti uji coba dan kesesuaian rubrik lomba.']
