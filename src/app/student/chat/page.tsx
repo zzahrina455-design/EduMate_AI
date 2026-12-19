@@ -48,14 +48,14 @@ function TanyaAIContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const querySessionId = searchParams.get('session');
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInputRef = useRef < HTMLInputElement null |> (null);
 
   const [sessionId, setSessionId] = useState<string>('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [promptInput, setPromptInput] = useState<string>('');
   const [githubUrl, setGithubUrl] = useState<string>('');
   const [showGithubInput, setShowGithubInput] = useState<boolean>(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFile, setSelectedFile] = useState < File null |> (null);
   const [loading, setLoading] = useState<boolean>(false);
   const [recommendedIds, setRecommendedIds] = useState<string[]>([]);
   const [awaitingConfirmation, setAwaitingConfirmation] = useState<boolean>(false);
@@ -544,21 +544,35 @@ function TanyaAIContent() {
                       </table>
                     </div>
 
+                    {msg.recommendations.some((r) => r.kecocokan_persen <= 50) && (
+                      <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs space-y-1">
+                        <div className="flex items-center gap-1.5 font-semibold">
+                          <AlertTriangle className="w-4 h-4 shrink-0" />
+                          <span>Catatan Kecocokan (&le; 50%)</span>
+                        </div>
+                        {msg.recommendations
+                          .filter((r) => r.kecocokan_persen <= 50)
+                          .map((r) => (
+                            <p key={r.id}>
+                              - <strong>{r.nama_lomba}</strong> ({r.kecocokan_persen}%):{' '}
+                              {r.catatan_kurang_cocok ||
+                                'Perlu penyesuaian cakupan proyek agar memenuhi kriteria utama lomba.'}
+                            </p>
+                          ))}
+                      </div>
+                    )}
+
                     {msg.recommendations.some(
-                      (r) => r.kecocokan_persen <= 50 || r.catatan_kurang_cocok
+                      (r) => r.kecocokan_persen > 50 && r.catatan_kurang_cocok
                     ) && (
-                        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs space-y-1">
-                          <div className="flex items-center gap-1.5 font-semibold">
-                            <AlertTriangle className="w-4 h-4 shrink-0" />
-                            <span>Catatan Kecocokan (&le; 50%)</span>
-                          </div>
+                        <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-200 text-xs space-y-1">
+                          <div className="font-semibold">Catatan Penyesuaian (&gt; 50%)</div>
                           {msg.recommendations
-                            .filter((r) => r.kecocokan_persen <= 50 || r.catatan_kurang_cocok)
+                            .filter((r) => r.kecocokan_persen > 50 && r.catatan_kurang_cocok)
                             .map((r) => (
                               <p key={r.id}>
-                                • <strong>{r.nama_lomba}</strong> ({r.kecocokan_persen}%):{' '}
-                                {r.catatan_kurang_cocok ||
-                                  'Perlu penyesuaian cakupan proyek agar memenuhi kriteria utama lomba.'}
+                                - <strong>{r.nama_lomba}</strong> ({r.kecocokan_persen}%):{' '}
+                                {r.catatan_kurang_cocok}
                               </p>
                             ))}
                         </div>
@@ -597,7 +611,7 @@ function TanyaAIContent() {
             <GitBranch className="w-4 h-4 text-cyan-400 shrink-0" />
             <input
               type="url"
-              placeholder="https://github.com/username/repo-projek"
+              placeholder="[https://github.com/username/repo-projek](https://github.com/username/repo-projek)"
               value={githubUrl}
               onChange={(e) => setGithubUrl(e.target.value)}
               className="flex-1 bg-transparent text-white focus:outline-none"
