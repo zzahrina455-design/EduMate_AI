@@ -28,7 +28,7 @@ interface VideoReviewResponse {
 }
 
 // Ganti default di bawah ini dengan URL project backend FastAPI kamu di Vercel
-const DEFAULT_VERCEL_API = 'https://edumate-ai-backend.vercel.app';
+const DEFAULT_VERCEL_API = 'https://edumate-aibackend.vercel.app';
 
 const API_BASE = (
   process.env.NEXT_PUBLIC_API_URL || DEFAULT_VERCEL_API
