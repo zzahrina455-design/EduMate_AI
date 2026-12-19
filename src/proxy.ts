@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+const USER_ROLES = new Set(['siswa', 'student', 'mahasiswa', 'dosen']);
+
 function getRoleFromToken(token: string): string | null {
   try {
     const parts = token.split('.');
@@ -9,7 +11,9 @@ function getRoleFromToken(token: string): string | null {
     const decodedPayload = JSON.parse(
       Buffer.from(payload, 'base64url').toString('utf-8')
     );
-    return decodedPayload.role || null;
+    return typeof decodedPayload.role === 'string'
+      ? decodedPayload.role.toLowerCase()
+      : null;
   } catch {
     return null;
   }
@@ -18,58 +22,44 @@ function getRoleFromToken(token: string): string | null {
 export default function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
-  // 1. PENGECUALIAN / BYPASS: 
-  // Jangan proses proxy untuk halaman login, register, file statis, atau API auth
   if (
     pathname === '/login' ||
     pathname === '/register' ||
     pathname.startsWith('/api/') ||
     pathname.startsWith('/_next') ||
-    pathname.includes('.') // untuk file favicon.ico, gambar, dll
+    pathname.includes('.')
   ) {
     return NextResponse.next();
   }
 
   const token = request.cookies.get('access_token')?.value;
 
-  console.log('==============================');
-  console.log('PROXY BERJALAN:', pathname);
-  console.log('ADA TOKEN:', !!token);
-
-  // Jika belum login (tidak ada token sama sekali)
   if (!token) {
-    console.log('STATUS: BELUM LOGIN -> REDIRECT KE LOGIN');
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
   const role = getRoleFromToken(token);
-  console.log('ROLE:', role);
 
-  // Jika token ada, tapi role tidak ditemukan atau rusak di dalam token
   if (!role) {
-    console.log('STATUS: TOKEN/ROLE TIDAK VALID -> HAPUS COOKIE & KE LOGIN');
     const response = NextResponse.redirect(new URL('/login', request.url));
     response.cookies.delete('access_token');
     return response;
   }
 
-  // --- PROTEKSI ADMIN ---
+  // Proteksi halaman Admin: hanya role 'admin'
   if (pathname.startsWith('/admin')) {
     if (role !== 'admin') {
-      console.log('AKSES DITOLAK: BUKAN ADMIN');
       return redirectToDashboard(role, request);
     }
   }
 
-  // --- PROTEKSI MAHASISWA / STUDENT ---
+  // Proteksi halaman User (/student): hanya siswa, mahasiswa, dosen
   if (pathname.startsWith('/student')) {
-    if (role !== 'student' && role !== 'mahasiswa' && role !== 'admin') {
-      console.log('AKSES DITOLAK: BUKAN STUDENT/MAHASISWA');
+    if (!USER_ROLES.has(role)) {
       return redirectToDashboard(role, request);
     }
   }
 
-  console.log('AKSES DIIZINKAN');
   return NextResponse.next();
 }
 
@@ -77,11 +67,10 @@ function redirectToDashboard(role: string, request: NextRequest) {
   if (role === 'admin') {
     return NextResponse.redirect(new URL('/admin/dashboard', request.url));
   }
-  if (role === 'student' || role === 'mahasiswa') {
+  if (USER_ROLES.has(role)) {
     return NextResponse.redirect(new URL('/student', request.url));
   }
 
-  // Jika role sama sekali tidak dikenal, hapus cookie dan paksa ke login!
   const response = NextResponse.redirect(new URL('/login', request.url));
   response.cookies.delete('access_token');
   return response;

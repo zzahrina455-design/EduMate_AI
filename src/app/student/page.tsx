@@ -10,7 +10,8 @@ import {
   LogOut,
   Bot,
   RefreshCw,
-  Code
+  Code,
+  Calendar,
 } from "lucide-react";
 
 interface CompetitionItem {
@@ -26,8 +27,10 @@ export default function StudentDashboardPage() {
   const router = useRouter();
   const [competitions, setCompetitions] = useState<CompetitionItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [reloading, setReloading] = useState<boolean>(false);
+  const [reloadNotice, setReloadNotice] = useState<string>("");
   const [search, setSearch] = useState<string>("");
-  const [userName, setUserName] = useState<string>("Mahasiswa");
+  const [userName, setUserName] = useState<string>("Pengguna");
 
   const API_BASE_URL = "/api";
 
@@ -39,7 +42,7 @@ export default function StudentDashboardPage() {
 
       if (storedUser) {
         const userObj = JSON.parse(storedUser);
-        setUserName(userObj.name || "Mahasiswa");
+        setUserName(userObj.name || "Pengguna");
       }
 
       const res = await fetch(`${API_BASE_URL}/student/competitions`, {
@@ -51,12 +54,49 @@ export default function StudentDashboardPage() {
 
       if (res.ok) {
         const data = await res.json();
-        setCompetitions(data);
+        setCompetitions(Array.isArray(data) ? data : data.competitions || []);
       }
     } catch (error) {
       console.error("Gagal memuat lomba TI:", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleReloadCompetitions = async () => {
+    setReloading(true);
+    setReloadNotice("");
+    try {
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/student/competitions/reload`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Cache-Control": "no-cache",
+        },
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const nextList = Array.isArray(data) ? data : data.competitions;
+        if (Array.isArray(nextList)) {
+          setCompetitions(nextList);
+        } else {
+          await fetchCompetitions();
+        }
+        if (data?.message) {
+          setReloadNotice(data.message);
+        } else if (data?.refreshed) {
+          setReloadNotice("Daftar lomba berhasil diperbarui di database.");
+        }
+      } else {
+        setReloadNotice("Gagal memperbarui data lomba. Coba lagi.");
+      }
+    } catch (error) {
+      console.error("Gagal reload lomba:", error);
+      setReloadNotice("Terjadi kesalahan saat menghubungi server.");
+    } finally {
+      setReloading(false);
     }
   };
 
@@ -69,6 +109,17 @@ export default function StudentDashboardPage() {
     localStorage.removeItem("user");
     document.cookie = "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
     router.push("/login");
+  };
+
+  const formatDeadline = (deadlineStr: string) => {
+    if (!deadlineStr) return "-";
+    const parsed = new Date(deadlineStr);
+    if (Number.isNaN(parsed.getTime())) return deadlineStr;
+    return parsed.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
   };
 
   const filteredCompetitions = competitions.filter(
@@ -135,14 +186,22 @@ export default function StudentDashboardPage() {
             </div>
 
             <button
-              onClick={fetchCompetitions}
-              className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition shrink-0"
-              title="Refresh Data"
+              type="button"
+              onClick={handleReloadCompetitions}
+              disabled={reloading || loading}
+              className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition shrink-0 disabled:opacity-60 cursor-pointer"
+              title="Perbarui Data Lomba Harian"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-4 h-4 ${reloading || loading ? "animate-spin" : ""}`} />
             </button>
           </div>
         </div>
+
+        {reloadNotice && (
+          <div className="text-xs text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 rounded-xl px-4 py-2.5">
+            {reloadNotice}
+          </div>
+        )}
 
         {loading ? (
           <div className="text-center py-12 text-slate-500 text-xs">
@@ -165,7 +224,7 @@ export default function StudentDashboardPage() {
                     className="bg-[#070b19] border border-slate-800 hover:border-slate-700 rounded-2xl p-5 flex flex-col justify-between space-y-4 shadow-lg transition-all"
                   >
                     <div className="space-y-2">
-                      <div className="flex items-center space-x-2">
+                      <div className="flex items-center justify-between gap-2">
                         <span
                           className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border inline-flex items-center space-x-1 ${isKemdikbud
                             ? "bg-blue-500/10 text-blue-300 border-blue-500/30"
@@ -182,6 +241,11 @@ export default function StudentDashboardPage() {
                                 ? "Devpost Hackathon"
                                 : "Lomba Verified"}
                           </span>
+                        </span>
+
+                        <span className="text-[10px] text-slate-400 inline-flex items-center space-x-1 shrink-0">
+                          <Calendar className="w-3 h-3 text-cyan-400" />
+                          <span>{formatDeadline(comp.deadline)}</span>
                         </span>
                       </div>
 

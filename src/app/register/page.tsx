@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bot, Mail, Lock, User, ArrowRight } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight } from 'lucide-react';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -14,20 +14,25 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleRegister = async (e: React.ChangeEvent<HTMLFormElement>) => {
+  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
     try {
-      // Mengirim request registrasi ke backend FastAPI melalui rewrites Next.js (/api/auth/register)
-      // Secara otomatis menetapkan role sebagai 'student' (tanpa pilihan dosen)
+      const normalizedEmail = email.trim().toLowerCase();
+      const isCampusEmail =
+        normalizedEmail.endsWith('.ac.id') ||
+        normalizedEmail.includes('.ac.id') ||
+        normalizedEmail.endsWith('.edu');
+      const assignedRole = isCampusEmail ? 'mahasiswa' : 'siswa';
+
       const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ name, email, password, role: 'student' }),
+        body: JSON.stringify({ name, email, password, role: assignedRole }),
       });
 
       const data = await response.json();
@@ -36,7 +41,6 @@ export default function RegisterPage() {
         throw new Error(data.detail || 'Registrasi gagal. Silakan coba lagi.');
       }
 
-      // Jika berhasil mendaftar, arahkan ke halaman login
       router.push('/login');
 
     } catch (err) {
@@ -56,9 +60,11 @@ export default function RegisterPage() {
 
       <div className="w-full max-w-md p-5 sm:p-8 rounded-3xl border border-white/15 relative z-10 shadow-2xl mx-auto backdrop-blur-xl bg-slate-900/60">
         <div className="text-center space-y-3 mb-6 sm:mb-8">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center mx-auto shadow-lg shadow-cyan-500/30">
-            <Bot className="w-7 h-7 text-white" />
-          </div>
+          <img
+            src="/logo-edumate.png"
+            alt="EduMate AI"
+            className="w-14 h-14 object-contain mx-auto"
+          />
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
             Daftar EduMate AI
           </h1>

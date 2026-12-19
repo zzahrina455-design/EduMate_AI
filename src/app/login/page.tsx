@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bot, Mail, Lock, ArrowRight } from 'lucide-react';
+import { Mail, Lock, ArrowRight } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -63,9 +63,11 @@ export default function LoginPage() {
 
       <div className="w-full max-w-md p-5 sm:p-8 rounded-3xl border border-white/15 relative z-10 shadow-2xl mx-auto backdrop-blur-xl bg-slate-900/60">
         <div className="text-center space-y-3 mb-6 sm:mb-8">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center mx-auto shadow-lg shadow-cyan-500/30">
-            <Bot className="w-7 h-7 text-white" />
-          </div>
+          <img
+            src="/logo-edumate.png"
+            alt="EduMate AI"
+            className="w-14 h-14 object-contain mx-auto"
+          />
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
             EduMate AI
           </h1>

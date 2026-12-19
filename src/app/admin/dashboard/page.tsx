@@ -40,10 +40,8 @@ export default function AdminDashboardPage() {
 
   const API_BASE_URL = "/api";
 
-  // Fetch data dashboard dari Backend API menggunakan access_token
   const fetchDashboardData = async () => {
     try {
-      // PERBAIKAN: Mengambil key 'access_token' sesuai dengan yang disimpan LoginPage
       const token = localStorage.getItem("access_token");
 
       if (!token) {
@@ -88,7 +86,6 @@ export default function AdminDashboardPage() {
   }, []);
 
   const handleLogout = () => {
-    // Hapus token & user dari LocalStorage serta cookie
     localStorage.removeItem("access_token");
     localStorage.removeItem("user");
     document.cookie = "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
@@ -160,13 +157,6 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex items-center space-x-3 shrink-0 self-end md:self-auto">
-          <div className="hidden sm:flex items-center space-x-3 bg-[#070b19] border border-slate-800/80 px-4 py-2 rounded-2xl">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-cyan-500 flex items-center justify-center text-xs font-bold text-white shadow-md">
-              AD
-            </div>
-            <span className="text-sm font-semibold text-white">Admin Utama</span>
-          </div>
-
           <button
             type="button"
             onClick={handleLogout}

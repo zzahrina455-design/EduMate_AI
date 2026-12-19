@@ -38,7 +38,6 @@ export default function KelolaUserPage() {
 
   const API_BASE_URL = "/api";
 
-  // Fetch seluruh user dari database PostgreSQL
   const fetchUsers = async () => {
     try {
       const token = localStorage.getItem("access_token");
@@ -67,7 +66,6 @@ export default function KelolaUserPage() {
     fetchUsers();
   }, []);
 
-  // Tambah User ke Database
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -94,7 +92,7 @@ export default function KelolaUserPage() {
         setPassword("");
         setRole("mahasiswa");
         setIsModalOpen(false);
-        fetchUsers(); // Refresh tabel
+        fetchUsers();
       } else {
         setError(data.detail || "Gagal menambahkan user.");
       }
@@ -106,7 +104,6 @@ export default function KelolaUserPage() {
     }
   };
 
-  // Hapus User dari Database
   const handleDeleteUser = async (userId: number, userName: string) => {
     if (!confirm(`Apakah Anda yakin ingin menghapus user "${userName}"?`)) return;
 
@@ -124,7 +121,7 @@ export default function KelolaUserPage() {
 
       if (res.ok) {
         setSuccess(data.message || "User berhasil dihapus.");
-        fetchUsers(); // Refresh tabel
+        fetchUsers();
       } else {
         setError(data.detail || "Gagal menghapus user.");
       }
@@ -148,7 +145,7 @@ export default function KelolaUserPage() {
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center space-x-2">
             <Users className="w-7 h-7 text-cyan-400" />
-            <span>Kelora Pengguna</span>
+            <span>Kelola Pengguna</span>
           </h1>
           <p className="text-slate-400 text-sm mt-1">
             Tambah, lihat, dan hapus akun pengguna terhubung langsung ke database PostgreSQL.
@@ -232,7 +229,9 @@ export default function KelolaUserPage() {
                               ? "bg-purple-500/10 text-purple-300 border-purple-500/30"
                               : u.role === "dosen"
                                 ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
-                                : "bg-cyan-500/10 text-cyan-300 border-cyan-500/30"
+                                : u.role === "siswa"
+                                  ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
+                                  : "bg-cyan-500/10 text-cyan-300 border-cyan-500/30"
                             }`}
                         >
                           {u.role}
@@ -334,6 +333,7 @@ export default function KelolaUserPage() {
                   onChange={(e) => setRole(e.target.value)}
                   className="w-full bg-[#070b19] border border-slate-800 rounded-xl py-2.5 px-3 text-slate-100 focus:outline-none focus:border-cyan-400"
                 >
+                  <option value="siswa">Siswa</option>
                   <option value="mahasiswa">Mahasiswa</option>
                   <option value="dosen">Dosen</option>
                   <option value="admin">Admin</option>

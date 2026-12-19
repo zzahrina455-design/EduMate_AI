@@ -3,14 +3,12 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { 
-  BookOpen, 
-  Home, 
-  Bot, 
-  Brain, 
-  Trophy, 
-  Clock, 
-  User 
+import {
+  Home,
+  Bot,
+  Brain,
+  Clock,
+  User
 } from 'lucide-react';
 
 interface UserData {
@@ -40,10 +38,10 @@ export default function StudentLayout({
     }
   }, []);
 
-  const displayName = user?.name || 'Mahasiswa';
+  const displayName = user?.name || 'Pengguna';
 
   const getInitials = (name: string) => {
-    if (!name) return 'M';
+    if (!name) return 'P';
     const parts = name.trim().split(' ').filter(Boolean);
     if (parts.length >= 2) {
       return (parts[0][0] + parts[1][0]).toUpperCase();
@@ -64,9 +62,11 @@ export default function StudentLayout({
       {/* Sticky Top Navbar */}
       <header className="sticky top-0 z-50 w-full bg-[#070b19]/90 backdrop-blur-md border-b border-slate-800/80 px-4 lg:px-8 py-3 flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shadow-sm shadow-cyan-500/20">
-            <BookOpen className="w-5 h-5" />
-          </div>
+          <img
+            src="/logo-edumate.png"
+            alt="EduMate AI"
+            className="w-9 h-9 object-contain shrink-0"
+          />
           <span className="text-base font-bold text-white tracking-wide">
             EduMate AI
           </span>
@@ -81,11 +81,10 @@ export default function StudentLayout({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 ${
-                  isActive
+                className={`flex items-center space-x-2 px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 ${isActive
                     ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                }`}
+                  }`}
               >
                 <IconComponent className="w-4 h-4" />
                 <span>{item.label}</span>

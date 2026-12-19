@@ -19,7 +19,6 @@ export default function AdminProfilePage() {
   const [isSaved, setIsSaved] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  // 1. AMBIL DATA DARI BACKEND ADMIN SAAT HALAMAN DIBUKA
   useEffect(() => {
     const fetchAdminProfile = async () => {
       try {
@@ -29,7 +28,6 @@ export default function AdminProfilePage() {
           return;
         }
 
-        // Menggunakan endpoint khusus admin melalui proxy /api
         const response = await fetch('/api/admin/profile', {
           headers: {
             'Authorization': `Bearer ${token}`
@@ -41,10 +39,10 @@ export default function AdminProfilePage() {
           setAdminProfile(prev => ({
             ...prev,
             name: data.name || '',
-            nip: data.nim || '',           // Memetakan nim database ke NIP admin
-            department: data.faculty || '', // Memetakan faculty database ke Unit/Departemen
+            nip: data.nim || '',
+            department: data.faculty || '',
             email: data.email || '',
-            phone: data.phone || '',       // Memetakan phone database ke Kontak Darurat
+            phone: data.phone || '',
             avatar: data.name ? data.name.substring(0, 2).toUpperCase() : 'AD'
           }));
         }
@@ -66,12 +64,11 @@ export default function AdminProfilePage() {
     }));
   };
 
-  // 2. SIMPAN PERUBAHAN KE BACKEND ADMIN
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('access_token');
-      
+
       const response = await fetch('/api/admin/profile', {
         method: 'PUT',
         headers: {
@@ -80,9 +77,9 @@ export default function AdminProfilePage() {
         },
         body: JSON.stringify({
           name: adminProfile.name,
-          nim: adminProfile.nip,          // Mengirim nip ke kolom nim database
-          faculty: adminProfile.department, // Mengirim unit/departemen ke kolom faculty database
-          phone: adminProfile.phone       // Mengirim kontak darurat ke kolom phone database
+          nim: adminProfile.nip,
+          faculty: adminProfile.department,
+          phone: adminProfile.phone
         })
       });
 
@@ -118,13 +115,6 @@ export default function AdminProfilePage() {
             <span>Profil Administrator</span>
           </h1>
           <p className="text-slate-400 text-sm mt-1">Pengaturan identitas dan sistem kredensial pengelola platform.</p>
-        </div>
-
-        <div className="flex items-center space-x-3 bg-[#070b19] border border-slate-800/80 px-4 py-2 rounded-2xl shrink-0 shadow-inner">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-cyan-500 flex items-center justify-center text-xs font-bold text-white shadow-md">
-            {adminProfile.avatar}
-          </div>
-          <span className="text-sm font-semibold text-white">{adminProfile.name}</span>
         </div>
       </div>
 

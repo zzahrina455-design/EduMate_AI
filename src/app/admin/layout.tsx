@@ -3,14 +3,13 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { 
-  ShieldCheck, 
-  LayoutDashboard, 
-  Users, 
-  User, 
-  History, 
-  LogOut, 
-  Menu, 
+import {
+  LayoutDashboard,
+  Users,
+  User,
+  History,
+  LogOut,
+  Menu,
   X
 } from 'lucide-react';
 
@@ -26,8 +25,8 @@ export default function AdminLayout({
   const navigation = [
     { name: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
     { name: 'Kelola User', href: '/admin/kelola-user', icon: Users },
-    { name: 'Profile Admin', href: '/admin/profile', icon: User },
     { name: 'Riwayat AI', href: '/admin/history', icon: History },
+    { name: 'Profile Admin', href: '/admin/profile', icon: User },
   ];
 
   const handleLogout = () => {
@@ -40,9 +39,11 @@ export default function AdminLayout({
       <aside className="hidden md:flex flex-col w-64 bg-[#0c142b] border-r border-slate-800/80 p-5 justify-between shrink-0 h-screen sticky top-0">
         <div className="space-y-8">
           <div className="flex items-center space-x-3 px-2">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-400 flex items-center justify-center text-white shadow-lg shadow-cyan-950/50">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
+            <img
+              src="/logo-edumate.png"
+              alt="EduMate AI"
+              className="w-10 h-10 object-contain shrink-0"
+            />
             <div>
               <h2 className="font-bold text-white text-base tracking-tight leading-tight">EduMate Admin</h2>
               <span className="text-[10px] text-cyan-400 font-semibold uppercase tracking-wider block">Panel Kontrol</span>
@@ -57,11 +58,10 @@ export default function AdminLayout({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center space-x-3 px-4 py-3 rounded-2xl text-xs font-semibold transition-all ${
-                    isActive
+                  className={`flex items-center space-x-3 px-4 py-3 rounded-2xl text-xs font-semibold transition-all ${isActive
                       ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-lg shadow-cyan-950/50'
                       : 'text-slate-400 hover:text-white hover:bg-[#070b19]'
-                  }`}
+                    }`}
                 >
                   <IconComp className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400'}`} />
                   <span>{item.name}</span>
@@ -75,7 +75,11 @@ export default function AdminLayout({
       {/* Header Bar Mobile */}
       <div className="md:hidden bg-[#0c142b] border-b border-slate-800 p-4 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center space-x-2">
-          <ShieldCheck className="w-6 h-6 text-cyan-400" />
+          <img
+            src="/logo-edumate.png"
+            alt="EduMate AI"
+            className="w-7 h-7 object-contain shrink-0"
+          />
           <span className="font-bold text-white text-sm">EduMate Admin</span>
         </div>
 
@@ -99,11 +103,10 @@ export default function AdminLayout({
                 key={item.href}
                 href={item.href}
                 onClick={() => setIsMobileMenuOpen(false)}
-                className={`flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-semibold ${
-                  isActive
+                className={`flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-semibold ${isActive
                     ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
                     : 'text-slate-400 hover:bg-[#070b19]'
-                }`}
+                  }`}
               >
                 <IconComp className="w-4 h-4" />
                 <span>{item.name}</span>
