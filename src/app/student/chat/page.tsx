@@ -48,14 +48,14 @@ function TanyaAIContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const querySessionId = searchParams.get('session');
-  const fileInputRef = useRef < HTMLInputElement null |> (null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [sessionId, setSessionId] = useState<string>('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [promptInput, setPromptInput] = useState<string>('');
   const [githubUrl, setGithubUrl] = useState<string>('');
   const [showGithubInput, setShowGithubInput] = useState<boolean>(false);
-  const [selectedFile, setSelectedFile] = useState < File null |> (null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [recommendedIds, setRecommendedIds] = useState<string[]>([]);
   const [awaitingConfirmation, setAwaitingConfirmation] = useState<boolean>(false);
@@ -437,8 +437,8 @@ function TanyaAIContent() {
           >
             <div
               className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${msg.sender === 'user'
-                ? 'bg-gradient-to-tr from-blue-600 to-cyan-500 text-white'
-                : 'bg-[#0c142b] border border-cyan-500/40 text-cyan-400'
+                  ? 'bg-gradient-to-tr from-blue-600 to-cyan-500 text-white'
+                  : 'bg-[#0c142b] border border-cyan-500/40 text-cyan-400'
                 }`}
             >
               {msg.sender === 'user' ? (
@@ -450,8 +450,8 @@ function TanyaAIContent() {
 
             <div
               className={`max-w-4xl w-fit rounded-2xl p-4 text-sm leading-relaxed ${msg.sender === 'user'
-                ? 'bg-blue-600 text-white rounded-tr-none whitespace-pre-line'
-                : 'bg-[#0c142b] border border-slate-800 text-slate-200 rounded-tl-none space-y-3'
+                  ? 'bg-blue-600 text-white rounded-tr-none whitespace-pre-line'
+                  : 'bg-[#0c142b] border border-slate-800 text-slate-200 rounded-tl-none space-y-3'
                 }`}
             >
               {msg.text && <p className="whitespace-pre-line">{msg.text}</p>}
@@ -530,8 +530,8 @@ function TanyaAIContent() {
                                 <td className="p-2.5 whitespace-nowrap">
                                   <span
                                     className={`px-2 py-0.5 rounded-full font-semibold ${isWarning
-                                      ? 'bg-amber-500/20 text-amber-300'
-                                      : 'bg-emerald-500/20 text-emerald-300'
+                                        ? 'bg-amber-500/20 text-amber-300'
+                                        : 'bg-emerald-500/20 text-emerald-300'
                                       }`}
                                   >
                                     {item.kecocokan_persen}%
@@ -611,7 +611,7 @@ function TanyaAIContent() {
             <GitBranch className="w-4 h-4 text-cyan-400 shrink-0" />
             <input
               type="url"
-              placeholder="[https://github.com/username/repo-projek](https://github.com/username/repo-projek)"
+              placeholder="https://github.com/username/repo-projek"
               value={githubUrl}
               onChange={(e) => setGithubUrl(e.target.value)}
               className="flex-1 bg-transparent text-white focus:outline-none"
@@ -655,8 +655,8 @@ function TanyaAIContent() {
             title="Tambah link GitHub"
             onClick={() => setShowGithubInput((v) => !v)}
             className={`p-2 rounded-xl transition-colors ${showGithubInput
-              ? 'bg-cyan-500/20 text-cyan-300'
-              : 'hover:bg-slate-800 text-slate-400 hover:text-cyan-400'
+                ? 'bg-cyan-500/20 text-cyan-300'
+                : 'hover:bg-slate-800 text-slate-400 hover:text-cyan-400'
               }`}
           >
             <GitBranch className="w-5 h-5" />
