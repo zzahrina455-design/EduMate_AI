@@ -27,8 +27,11 @@ interface VideoReviewResponse {
   ffmpeg_available?: boolean;
 }
 
+// Ganti default di bawah ini dengan URL project backend FastAPI kamu di Vercel
+const DEFAULT_VERCEL_API = 'https://edumate-ai-backend.vercel.app';
+
 const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
+  process.env.NEXT_PUBLIC_API_URL || DEFAULT_VERCEL_API
 ).replace(/\/$/, '');
 
 const DEFAULT_RUBRIC =
@@ -63,15 +66,25 @@ export default function PracticeVideoPage() {
         method: 'POST',
         body: fd,
       });
+
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+        const rawText = await res.text();
+        if (res.status === 413) {
+          throw new Error(
+            'Ukuran video melebihi batas upload Vercel (413 Payload Too Large). Coba kompres video atau uji lewat backend lokal.'
+          );
+        }
+        throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 220)}`);
       }
-      setResult(await res.json());
+
+      const data: VideoReviewResponse = await res.json();
+      setResult(data);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal menghubungi backend.';
+      const msg =
+        err instanceof Error ? err.message : 'Gagal menghubungi backend Vercel.';
       setError(
         msg === 'Failed to fetch'
-          ? `Failed to fetch ke ${API_BASE}/api/practice/video-review (cek server aktif, CORS, atau HTTPS vs HTTP).`
+          ? `Failed to fetch ke ${API_BASE}/api/practice/video-review (cek URL backend Vercel, CORS allow_origins untuk edumateai1.vercel.app, dan batas ukuran/timeout serverless).`
           : msg
       );
     } finally {
@@ -90,14 +103,17 @@ export default function PracticeVideoPage() {
             </h1>
           </div>
           <span className="text-xs font-mono text-slate-400 bg-[#070b19] border border-slate-800 px-3 py-1 rounded-full">
-            POST /api/practice/video-review
+            {API_BASE}/api/practice/video-review
           </span>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-[#070b19] border border-slate-800 rounded-2xl p-4 space-y-2">
-              <label htmlFor="video" className="text-xs font-semibold text-slate-200 block">
+              <label
+                htmlFor="video"
+                className="text-xs font-semibold text-slate-200 block"
+              >
                 File Video Presentasi (Wajib)
               </label>
               <input
@@ -109,13 +125,17 @@ export default function PracticeVideoPage() {
               />
               {videoFile && (
                 <p className="text-xs text-cyan-300">
-                  Terpilih: {videoFile.name} ({(videoFile.size / 1e6).toFixed(2)} MB)
+                  Terpilih: {videoFile.name} ({(videoFile.size / 1e6).toFixed(2)}{' '}
+                  MB)
                 </p>
               )}
             </div>
 
             <div className="bg-[#070b19] border border-slate-800 rounded-2xl p-4 space-y-2">
-              <label htmlFor="rubricFile" className="text-xs font-semibold text-slate-200 block">
+              <label
+                htmlFor="rubricFile"
+                className="text-xs font-semibold text-slate-200 block"
+              >
                 File Rubrik Lomba (Opsional)
               </label>
               <input
@@ -129,8 +149,11 @@ export default function PracticeVideoPage() {
           </div>
 
           <div>
-            <label htmlFor="rubricText" className="text-xs text-slate-400 block mb-2">
-              Parameter / Bobot Rubrik Lomba
+            <label
+              htmlFor="rubricText"
+              className="text-xs text-slate-400 block mb-2"
+            >
+              Parameter / Bobrik Lomba
             </label>
             <textarea
               id="rubricText"
@@ -222,7 +245,9 @@ export default function PracticeVideoPage() {
                     <th className="p-3.5 font-semibold">Aspek</th>
                     <th className="p-3.5 font-semibold">Kelebihan</th>
                     <th className="p-3.5 font-semibold">Kekurangan</th>
-                    <th className="p-3.5 font-semibold">Catatan Peluang Menang</th>
+                    <th className="p-3.5 font-semibold">
+                      Catatan Peluang Menang
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/80 bg-[#0c142b]">
@@ -231,8 +256,12 @@ export default function PracticeVideoPage() {
                       <td className="p-3.5 font-semibold text-white whitespace-nowrap">
                         {row.aspek}
                       </td>
-                      <td className="p-3.5 text-emerald-200/90">{row.kelebihan}</td>
-                      <td className="p-3.5 text-rose-200/90">{row.kekurangan}</td>
+                      <td className="p-3.5 text-emerald-200/90">
+                        {row.kelebihan}
+                      </td>
+                      <td className="p-3.5 text-rose-200/90">
+                        {row.kekurangan}
+                      </td>
                       <td className="p-3.5 text-cyan-100/90">
                         {row.catatan_peluang_menang}
                       </td>
@@ -242,19 +271,20 @@ export default function PracticeVideoPage() {
               </table>
             </div>
 
-            {result.catatan_tambahan_menang && result.catatan_tambahan_menang.length > 0 && (
-              <div className="bg-[#070b19] border border-slate-800 rounded-2xl p-4 space-y-2">
-                <div className="flex items-center gap-2 text-cyan-400 text-xs font-bold uppercase">
-                  <Trophy className="w-4 h-4" />
-                  <span>Catatan Tambahan Peluang Menang</span>
+            {result.catatan_tambahan_menang &&
+              result.catatan_tambahan_menang.length > 0 && (
+                <div className="bg-[#070b19] border border-slate-800 rounded-2xl p-4 space-y-2">
+                  <div className="flex items-center gap-2 text-cyan-400 text-xs font-bold uppercase">
+                    <Trophy className="w-4 h-4" />
+                    <span>Catatan Tambahan Peluang Menang</span>
+                  </div>
+                  <ul className="list-disc list-inside space-y-1 text-sm text-slate-200">
+                    {result.catatan_tambahan_menang.map((note, i) => (
+                      <li key={i}>{note}</li>
+                    ))}
+                  </ul>
                 </div>
-                <ul className="list-disc list-inside space-y-1 text-sm text-slate-200">
-                  {result.catatan_tambahan_menang.map((note, i) => (
-                    <li key={i}>{note}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
+              )}
           </div>
         )}
       </div>
