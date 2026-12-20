@@ -30,22 +30,23 @@ export default function LoginPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.detail || 'Login gagal. Periksa kembali email dan password.');
+        throw new Error(
+          data.detail || 'Login gagal. Periksa kembali email dan password.'
+        );
       }
 
-      // Simpan JWT token dengan nama 'token' DAN 'access_token' agar kompatibel di semua komponen
+      const role = String(data?.user?.role || '').trim().toLowerCase();
+
       localStorage.setItem('token', data.access_token);
       localStorage.setItem('access_token', data.access_token);
-      localStorage.setItem('user', JSON.stringify(data.user));
+      localStorage.setItem('user', JSON.stringify({ ...data.user, role }));
       document.cookie = `access_token=${data.access_token}; path=/; max-age=86400; SameSite=Lax`;
 
-      // Redirect berdasarkan role dari database
-      if (data.user.role === 'admin') {
-        router.push('/admin/dashboard');
+      if (role === 'admin') {
+        router.replace('/admin/dashboard');
       } else {
-        router.push('/student');
+        router.replace('/student');
       }
-
     } catch (err) {
       setError(
         err instanceof Error
@@ -78,7 +79,12 @@ export default function LoginPage() {
 
         <form className="space-y-4 sm:space-y-5" onSubmit={handleLogin}>
           <div className="space-y-1.5">
-            <label htmlFor="email-input" className="text-xs font-medium text-slate-300">Email</label>
+            <label
+              htmlFor="email-input"
+              className="text-xs font-medium text-slate-300"
+            >
+              Email
+            </label>
             <div className="relative">
               <Mail className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -94,7 +100,12 @@ export default function LoginPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="password-input" className="text-xs font-medium text-slate-300">Password</label>
+            <label
+              htmlFor="password-input"
+              className="text-xs font-medium text-slate-300"
+            >
+              Password
+            </label>
             <div className="relative">
               <Lock className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -127,7 +138,10 @@ export default function LoginPage() {
 
         <div className="mt-6 text-center text-xs text-slate-400">
           Belum punya akun?{' '}
-          <Link href="/register" className="text-cyan-400 font-medium hover:underline">
+          <Link
+            href="/register"
+            className="text-cyan-400 font-medium hover:underline"
+          >
             Daftar sekarang
           </Link>
         </div>

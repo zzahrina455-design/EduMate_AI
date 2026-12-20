@@ -10,7 +10,7 @@ import {
   History,
   LogOut,
   Menu,
-  X
+  X,
 } from 'lucide-react';
 
 export default function AdminLayout({
@@ -30,12 +30,15 @@ export default function AdminLayout({
   ];
 
   const handleLogout = () => {
-    router.push('/login');
+    localStorage.removeItem('token');
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('user');
+    document.cookie = 'access_token=; path=/; max-age=0; SameSite=Lax';
+    router.replace('/login');
   };
 
   return (
     <div className="min-h-screen bg-[#070b19] text-slate-200 flex flex-col md:flex-row">
-      {/* Sidebar Desktop */}
       <aside className="hidden md:flex flex-col w-64 bg-[#0c142b] border-r border-slate-800/80 p-5 justify-between shrink-0 h-screen sticky top-0">
         <div className="space-y-8">
           <div className="flex items-center space-x-3 px-2">
@@ -45,8 +48,12 @@ export default function AdminLayout({
               className="w-10 h-10 object-contain shrink-0"
             />
             <div>
-              <h2 className="font-bold text-white text-base tracking-tight leading-tight">EduMate Admin</h2>
-              <span className="text-[10px] text-cyan-400 font-semibold uppercase tracking-wider block">Panel Kontrol</span>
+              <h2 className="font-bold text-white text-base tracking-tight leading-tight">
+                EduMate Admin
+              </h2>
+              <span className="text-[10px] text-cyan-400 font-semibold uppercase tracking-wider block">
+                Panel Kontrol
+              </span>
             </div>
           </div>
 
@@ -63,16 +70,27 @@ export default function AdminLayout({
                       : 'text-slate-400 hover:text-white hover:bg-[#070b19]'
                     }`}
                 >
-                  <IconComp className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                  <IconComp
+                    className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400'
+                      }`}
+                  />
                   <span>{item.name}</span>
                 </Link>
               );
             })}
           </nav>
         </div>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold py-2.5 rounded-xl flex items-center justify-center space-x-2 cursor-pointer"
+        >
+          <LogOut className="w-4 h-4" />
+          <span>Keluar</span>
+        </button>
       </aside>
 
-      {/* Header Bar Mobile */}
       <div className="md:hidden bg-[#0c142b] border-b border-slate-800 p-4 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center space-x-2">
           <img
@@ -88,11 +106,14 @@ export default function AdminLayout({
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           className="p-2 rounded-xl bg-[#070b19] text-slate-300 border border-slate-700/60"
         >
-          {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          {isMobileMenuOpen ? (
+            <X className="w-5 h-5" />
+          ) : (
+            <Menu className="w-5 h-5" />
+          )}
         </button>
       </div>
 
-      {/* Dropdown Menu Mobile */}
       {isMobileMenuOpen && (
         <div className="md:hidden bg-[#0c142b] border-b border-slate-800 p-4 space-y-2 animate-fadeIn z-30">
           {navigation.map((item) => {
@@ -125,7 +146,6 @@ export default function AdminLayout({
         </div>
       )}
 
-      {/* Main Content Area */}
       <main className="flex-1 p-4 lg:p-8 max-w-7xl mx-auto w-full overflow-y-auto">
         {children}
       </main>

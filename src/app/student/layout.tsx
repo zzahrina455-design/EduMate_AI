@@ -2,14 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import {
-  Home,
-  Bot,
-  Brain,
-  Clock,
-  User
-} from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Home, Bot, Brain, Clock, User } from 'lucide-react';
 
 interface UserData {
   id?: number;
@@ -24,19 +18,24 @@ export default function StudentLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [user, setUser] = useState<UserData | null>(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       try {
-        const parsed = JSON.parse(storedUser);
+        const parsed: UserData = JSON.parse(storedUser);
+        if (String(parsed?.role || '').toLowerCase() === 'admin') {
+          router.replace('/admin/dashboard');
+          return;
+        }
         setUser(parsed);
       } catch (error) {
         console.error('Gagal membaca data user:', error);
       }
     }
-  }, []);
+  }, [router]);
 
   const displayName = user?.name || 'Pengguna';
 
@@ -59,7 +58,6 @@ export default function StudentLayout({
 
   return (
     <div className="min-h-screen bg-[#070b19] text-slate-200">
-      {/* Sticky Top Navbar */}
       <header className="sticky top-0 z-50 w-full bg-[#070b19]/90 backdrop-blur-md border-b border-slate-800/80 px-4 lg:px-8 py-3 flex items-center justify-between">
         <div className="flex items-center space-x-3">
           <img
@@ -103,7 +101,6 @@ export default function StudentLayout({
         </div>
       </header>
 
-      {/* Konten Utama Halaman (/student/page.tsx) */}
       <main className="w-full">{children}</main>
     </div>
   );
