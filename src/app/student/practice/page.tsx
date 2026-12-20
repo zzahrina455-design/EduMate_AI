@@ -18,7 +18,7 @@ interface PenilaianRow {
   catatan_peluang_menang: string;
 }
 
-interface VideoReviewResponse {
+export interface VideoReviewResponse {
   filename?: string;
   ringkasan: string;
   tabel_penilaian: PenilaianRow[];
@@ -26,6 +26,15 @@ interface VideoReviewResponse {
   metadata?: { file?: string; ext?: string; size_mb?: number };
   prep_error?: string | null;
   ffmpeg_available?: boolean;
+  history_id?: number | null;
+  type?: 'practice';
+}
+
+export interface PracticeHistoryEntry {
+  id: string;
+  type: 'practice';
+  created_at: string;
+  payload: VideoReviewResponse;
 }
 
 const DEFAULT_VERCEL_API = 'https://edumate-aibackend.vercel.app';
@@ -36,6 +45,50 @@ const API_BASE = (
 
 const DEFAULT_RUBRIC =
   'Kriteria Penilaian Lomba Inovasi & Pitching (100%): Konten & Demo 40%, Visual & Slide 30%, Penyampaian & Audio 30%. Fokus pada kejelasan masalah, bukti uji coba nyata, dan alur pitch.';
+
+export const PRACTICE_HISTORY_STORAGE_KEY = 'edumate_practice_history';
+
+function extractUserIdFromStorage(): string | null {
+  if (typeof window === 'undefined') return null;
+  const directId = localStorage.getItem('user_id');
+  if (directId && /^\d+$/.test(directId)) return directId;
+
+  const token = localStorage.getItem('token');
+  if (!token) return null;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const decoded = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    const candidate = decoded?.user_id ?? decoded?.id ?? decoded?.sub;
+    if (candidate !== undefined && /^\d+$/.test(String(candidate))) {
+      return String(candidate);
+    }
+  } catch {
+    // Abaikan token non-JWT
+  }
+  return null;
+}
+
+function savePracticeToLocalHistory(data: VideoReviewResponse) {
+  if (typeof window === 'undefined') return;
+  const entry: PracticeHistoryEntry = {
+    id: data.history_id ? `practice-${data.history_id}` : `practice-${Date.now()}`,
+    type: 'practice',
+    created_at: new Date().toISOString(),
+    payload: data,
+  };
+  try {
+    const raw = localStorage.getItem(PRACTICE_HISTORY_STORAGE_KEY);
+    const prev: PracticeHistoryEntry[] = raw ? JSON.parse(raw) : [];
+    const filtered = prev.filter((item) => item.id !== entry.id);
+    localStorage.setItem(
+      PRACTICE_HISTORY_STORAGE_KEY,
+      JSON.stringify([entry, ...filtered].slice(0, 30))
+    );
+  } catch {
+    // Abaikan error kuota storage
+  }
+}
 
 export default function PracticeVideoPage() {
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -62,6 +115,11 @@ export default function PracticeVideoPage() {
       if (rubricFile) fd.append('rubric_file', rubricFile);
       fd.append('run_transcribe', String(runTranscribe));
 
+      const userId = extractUserIdFromStorage();
+      if (userId) {
+        fd.append('user_id', userId);
+      }
+
       const res = await fetch(`${API_BASE}/api/practice/video-review`, {
         method: 'POST',
         body: fd,
@@ -79,6 +137,7 @@ export default function PracticeVideoPage() {
 
       const data: VideoReviewResponse = await res.json();
       setResult(data);
+      savePracticeToLocalHistory(data);
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Gagal menghubungi backend Vercel.';
