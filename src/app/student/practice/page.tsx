@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   Printer,
   Trophy,
+  AudioLines,
 } from 'lucide-react';
 
 interface PenilaianRow {
@@ -27,7 +28,6 @@ interface VideoReviewResponse {
   ffmpeg_available?: boolean;
 }
 
-// Ganti default di bawah ini dengan URL project backend FastAPI kamu di Vercel
 const DEFAULT_VERCEL_API = 'https://edumate-aibackend.vercel.app';
 
 const API_BASE = (
@@ -84,7 +84,7 @@ export default function PracticeVideoPage() {
         err instanceof Error ? err.message : 'Gagal menghubungi backend Vercel.';
       setError(
         msg === 'Failed to fetch'
-          ? `Failed to fetch ke ${API_BASE}/api/practice/video-review (cek URL backend Vercel, CORS allow_origins untuk edumateai1.vercel.app, dan batas ukuran/timeout serverless).`
+          ? 'Gagal terhubung ke server review video. Cek koneksi, CORS, atau batas ukuran/timeout upload.'
           : msg
       );
     } finally {
@@ -102,9 +102,6 @@ export default function PracticeVideoPage() {
               Review Video Presentasi (Tabel Penilaian Rubrik)
             </h1>
           </div>
-          <span className="text-xs font-mono text-slate-400 bg-[#070b19] border border-slate-800 px-3 py-1 rounded-full">
-            {API_BASE}/api/practice/video-review
-          </span>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -153,7 +150,7 @@ export default function PracticeVideoPage() {
               htmlFor="rubricText"
               className="text-xs text-slate-400 block mb-2"
             >
-              Parameter / Bobrik Lomba
+              Parameter / Bobot Rubrik Lomba
             </label>
             <textarea
               id="rubricText"
@@ -165,20 +162,59 @@ export default function PracticeVideoPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={runTranscribe}
-                onChange={(e) => setRunTranscribe(e.target.checked)}
-                className="rounded border-slate-600 bg-[#070b19] text-cyan-500"
-              />
-              <span>Jalankan transkripsi audio (run_transcribe)</span>
-            </label>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={runTranscribe}
+              onClick={() => setRunTranscribe((prev) => !prev)}
+              className={`group flex items-center gap-3 rounded-2xl border px-4 py-2.5 text-left transition-all cursor-pointer ${runTranscribe
+                  ? 'bg-cyan-500/10 border-cyan-400/50 shadow-md shadow-cyan-950/40'
+                  : 'bg-[#070b19] border-slate-800 hover:border-slate-700'
+                }`}
+            >
+              <span
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${runTranscribe
+                    ? 'bg-cyan-500/20 border-cyan-400/40 text-cyan-300'
+                    : 'bg-slate-900 border-slate-800 text-slate-400 group-hover:text-slate-200'
+                  }`}
+              >
+                <AudioLines className="w-4 h-4" />
+              </span>
+
+              <span className="flex flex-col">
+                <span className="flex items-center gap-2 text-xs font-semibold text-white">
+                  <span>Transkripsi Audio (Whisper)</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide ${runTranscribe
+                        ? 'bg-cyan-400/20 text-cyan-200'
+                        : 'bg-slate-800 text-slate-400'
+                      }`}
+                  >
+                    {runTranscribe ? 'AKTIF' : 'OFF'}
+                  </span>
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  {runTranscribe
+                    ? 'Ekstrak narasi suara untuk evaluasi lebih dalam (lebih lama).'
+                    : 'Lewati transkrip agar review metadata & rubrik lebih cepat.'}
+                </span>
+              </span>
+
+              <span
+                className={`ml-2 relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${runTranscribe ? 'bg-cyan-500' : 'bg-slate-700'
+                  }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 translate-y-0.5 rounded-full bg-white transition-transform ${runTranscribe ? 'translate-x-4' : 'translate-x-0.5'
+                    }`}
+                />
+              </span>
+            </button>
 
             <button
               type="submit"
               disabled={loading}
-              className="bg-gradient-to-r from-blue-600 to-cyan-500 disabled:opacity-60 text-white font-bold text-xs px-6 py-3 rounded-xl flex items-center gap-2"
+              className="bg-gradient-to-r from-blue-600 to-cyan-500 disabled:opacity-60 text-white font-bold text-xs px-6 py-3 rounded-xl flex items-center gap-2 cursor-pointer"
             >
               {loading ? (
                 <>
